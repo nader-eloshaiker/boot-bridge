@@ -9,7 +9,7 @@ body:
         Do not report security problems here. See `SECURITY.md`.
 
         **Remove private values before you paste:** disk serial numbers, UUIDs, MBR signatures,
-        IP and MAC addresses, host names and home paths. Use `<PLACEHOLDER>` values instead.
+        IP and MAC addresses, host names and home paths. Use `<PLACEHOLDER>` values in their place.
   - type: input
     id: model
     attributes:

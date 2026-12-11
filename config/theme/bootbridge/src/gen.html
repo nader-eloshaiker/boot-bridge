@@ -1,15 +1,35 @@
 <!doctype html><html><head><meta charset="utf-8"><!-- SPDX-License-Identifier: GPL-3.0-or-later. Open with headless Chrome (make-theme.sh does it): prints the SVG sources as JSON. -->
 <script src="font.js"></script><script src="mark.js"></script></head><body>
 <pre id="o"></pre><script>
-const BG="#0f141b",FG="#e6edf3";
+const BG="#0f141b",FG="#e6edf3",DIM="#9aa5b1",r2=v=>+v.toFixed(2);
+// Role badges, 32x32: a coloured rounded square with a dark symbol. rEFInd draws one at the lower right of each system icon.
+const SQ=c=>`<rect x="1" y="1" width="30" height="30" rx="8" fill="${c}"/>`;
+const K=`fill="none" stroke="${BG}" stroke-linecap="round" stroke-linejoin="round"`;
+const BADGE={
+ normal: SQ("#9ece6a")+`<path d="M13,10L22,16L13,22Z" fill="${BG}" stroke="${BG}" stroke-width="2.4" stroke-linejoin="round"/>`,
+ standby:SQ("#f5a524")+`<path d="M12.5,9.5V22.5M19.5,9.5V22.5" ${K} stroke-width="3.6"/>`,
+ backup: SQ("#7aa2f7")+`<path d="M9.6,18.4A7,7 0 1 0 11.3,10.8" ${K} stroke-width="2.8"/><path d="M10.3,7.2V11.4H14.5" ${K} stroke-width="2.8"/><path d="M16.4,12.6V16.6L19.2,18.4" ${K} stroke-width="2.4"/>`
+};
+const svgBadge=k=>`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">${BADGE[k]}</svg>`;
+// Banner: the logo, and under it the legend of the badges (always shown).
+const LEG=[["normal","NORMAL"],["standby","STANDBY"],["backup","BACKUP"]];
 const w=word("BOOT BRIDGE",0,0,2.0,3.6);
-const W=600,H=130,ms=1.6,mw=64*ms,gap=26,x0=Math.round((W-(mw+gap+w.w))/2),r2=v=>+v.toFixed(2);
+const W=640,H=180,LY=128,ms=1.6,mw=64*ms,gap=26,x0=Math.round((W-(mw+gap+w.w))/2);
+const parts=LEG.map(([b,t])=>({b,w:word(t,0,0,1.0,3.2)}));
+let tot=parts.reduce((a,p)=>a+24+9+p.w.w,0)+(parts.length-1)*34,x=(W-tot)/2,leg="";
+for(const p of parts){
+ leg+=`<g transform="translate(${r2(x)},${LY}) scale(0.75)">${BADGE[p.b]}</g>`; x+=33;
+ leg+=`<g transform="translate(${r2(x)},${LY+5})" fill="none" stroke="${DIM}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${p.w.svg}</g>`; x+=p.w.w+34;
+}
 const banner=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <rect width="${W}" height="${H}" fill="${BG}"/>
-<g transform="translate(${x0},${H/2-31}) scale(${ms})" fill="none" stroke-linecap="round" stroke-linejoin="round">${mark()}</g>
-<g transform="translate(${r2(x0+mw+gap)},${H/2-14})" fill="none" stroke="${FG}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${w.svg}</g>
+<g transform="translate(${x0},${62-31}) scale(${ms})" fill="none" stroke-linecap="round" stroke-linejoin="round">${mark()}</g>
+<g transform="translate(${r2(x0+mw+gap)},${62-14})" fill="none" stroke="${FG}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${w.svg}</g>
+${leg}
 </svg>`;
 const sel=(n,r,bw)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 ${n} ${n}">
 <rect x="${bw/2+1}" y="${bw/2+1}" width="${n-bw-2}" height="${n-bw-2}" rx="${r}" fill="#7aa2f7" fill-opacity="0.14" stroke="#7aa2f7" stroke-opacity="0.75" stroke-width="${bw}"/></svg>`;
-document.getElementById("o").textContent=JSON.stringify({banner,big:sel(144,22,3),small:sel(64,12,2)});
+const out={banner,big:sel(144,22,3),small:sel(64,12,2)};
+for(const k in BADGE) out["badge-"+k]=svgBadge(k);
+document.getElementById("o").textContent=JSON.stringify(out);
 </script></body></html>

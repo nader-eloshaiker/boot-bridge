@@ -7,10 +7,10 @@ body:
     attributes:
       value: |
         Thank you for testing. Boot Bridge is tested on a TS-877 only, so each report helps.
-        A report is useful also when the method fails.
+        A report is also useful when the method does not work.
 
         **Remove private values before you paste:** disk serial numbers, UUIDs, MBR signatures,
-        IP and MAC addresses, host names and home paths. Use `<PLACEHOLDER>` values instead.
+        IP and MAC addresses, host names and home paths. Use `<PLACEHOLDER>` values in their place.
   - type: input
     id: model
     attributes:
@@ -81,7 +81,7 @@ body:
   - type: dropdown
     id: refind-volumes
     attributes:
-      label: Did rEFInd list the SATA volumes with the EDK2 drivers loaded?
+      label: Did the Boot Bridge menu show the systems on your SATA disks?
       options:
         - "Yes"
         - "No"
@@ -92,8 +92,8 @@ body:
   - type: dropdown
     id: refind-without
     attributes:
-      label: Did rEFInd list the SATA volumes WITHOUT the EDK2 drivers?
-      description: If yes, your firmware has its own SATA driver, and you may not need Boot Bridge.
+      label: Did rEFInd show the SATA disks WITHOUT the EDK2 drivers?
+      description: To test, remove the folder `EFI/BOOT/drivers_x64` from a copy of the USB stick, and set `log_level 1` in `local.conf`. If rEFInd shows the SATA disks, the firmware has its own SATA driver, and you probably do not need Boot Bridge.
       options:
         - "No (the firmware has no SATA driver)"
         - "Yes (the firmware has a SATA driver)"
@@ -102,13 +102,13 @@ body:
     id: boot-time
     attributes:
       label: Boot time
-      description: From power on to the OS login prompt, and the time the drivers added, if you measured it.
+      description: The time from power on to the login prompt. If you measured it, also the time that the drivers added.
       placeholder: "for example: 60 s to the login prompt; the drivers add about 1 s"
   - type: textarea
     id: problems
     attributes:
       label: Problems and notes
-      description: What did not work? What did you change? Paste the rEFInd log (`refind.log`) if it helps.
+      description: What did not work? What did you change? If it helps, paste the rEFInd log (`refind.log`).
       render: text
   - type: checkboxes
     id: privacy

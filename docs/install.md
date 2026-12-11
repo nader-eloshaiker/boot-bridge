@@ -1,177 +1,301 @@
 # Install guide
 
-This guide sets up Boot Bridge on an x86 QNAP NAS whose firmware has no SATA driver. In the end, the NAS boots
-from rEFInd on its internal USB boot module, and rEFInd starts the OS on a SATA disk or M.2 SSD.
+Boot Bridge lets an x86 QNAP NAS start an operating system from its internal SATA disks or SATA M.2 SSDs. The
+QNAP firmware cannot read these disks, because it has no SATA driver. Boot Bridge adds that driver.
 
-> **Tested on a TS-877 only.** Other models should work the same way, but nobody has tested them yet. You can make
-> your NAS unbootable and lose data. Read each step before you do it, and keep the image of your boot module
-> (step 4) safe: it is your way back to QTS.
+Boot Bridge is a small boot image. It holds rEFInd (a boot menu), two SATA drivers, a theme and a configuration.
+You write the image to a USB stick. At each start, rEFInd loads the drivers, finds the systems on your disks, and
+starts the system that you select.
 
-Every command runs as root on the NAS, in a Linux system that already runs there (for example a live USB
-system, or the OS you want to boot). Commands that write to a disk are marked **writes**.
+> **Warning:** Boot Bridge is tested on a TS-877 only. Other models will probably work the same way, but nobody
+> has tested them. There is no warranty. A mistake can make your NAS unable to start, and you can lose data.
+> Read each step before you do it. See [Tested models](models.md).
 
-## Conventions
+## Before you start
 
-- `<MODULE>` is the QNAP boot module, for example `/dev/sdX`. `<STICK>` is a USB stick. Device names change
-  between boots, so look them up each time, by model and serial:
+Your operating system must have:
 
-  ```sh
-  lsblk -o NAME,SIZE,TRAN,MODEL,SERIAL,LABEL
-  ```
+- A UEFI installation on a SATA disk or a SATA M.2 SSD.
+- Its own EFI system partition (ESP), with GRUB or another UEFI boot loader in it.
 
-  On most models the boot module shows as `USB DISK MODULE`, 4–8 GB.
-- Never mount the boot module while you work on it, and never put it in `/etc/fstab`.
+`/boot` can be on the root file system. GRUB reads it without help from Boot Bridge.
 
-## 1. Check that your firmware has the problem
+You also need a USB stick. The size is not important.
 
-You need a spare USB stick (any size). This step **writes** to the stick only.
+## Quick start: the ready-made image
 
-1. Get rEFInd without installing it. Debian's package runs a setup that changes boot entries, so only unpack it:
+1. Download `bootbridge.img` and `bootbridge.img.sha256` from the [Releases](../../../releases) page.
+2. Check the download:
+   - On Linux, run `sha256sum -c bootbridge.img.sha256`.
+   - On macOS, run `shasum -a 256 -c bootbridge.img.sha256`.
 
-   ```sh
-   mkdir -p /root/bootbridge && cd /root/bootbridge
-   apt-get download refind
-   dpkg-deb -x refind_*.deb refind-pkg
-   R=refind-pkg/usr/share/refind/refind
+> **Caution:** The next step erases all data on the USB stick.
+
+3. Write `bootbridge.img` to the USB stick. Use [balenaEtcher](https://etcher.balena.io/), Raspberry Pi Imager,
+   or `dd if=bootbridge.img of=<STICK> bs=4M conv=fsync`.
+4. Put the USB stick into a USB port of the NAS.
+5. Start the NAS.
+6. Select the USB stick in the BIOS boot menu. To start from the stick each time, make it the first entry in the
+   BIOS boot order.
+
+The Boot Bridge screen shows the systems on your disks. After 5 seconds, rEFInd starts the system that you
+started last. To start the same system each time, set `default_selection` (see [Settings](#settings)).
+
+Keep the USB stick in the NAS. It is now the boot device. To put Boot Bridge inside the NAS, see
+[Advanced: put Boot Bridge on the boot module](#advanced-put-boot-bridge-on-the-boot-module).
+
+## If no system shows
+
+1. Put the USB stick into a computer.
+2. Open the file `EFI/BOOT/local.conf` in a text editor.
+3. Add the line `log_level 1` at the end, and save the file.
+4. Start the NAS from the USB stick.
+5. In the Boot Bridge menu, select the shut-down icon.
+6. Put the USB stick into a computer, and open `EFI/BOOT/refind.log`.
+7. Find the list of volumes in the log.
+
+Use the list to find the cause:
+
+| The log shows | Cause and action |
+|---|---|
+| Only USB volumes | The drivers do not work with your SATA controller. Report your NAS model with the "Model report" issue form. |
+| Your SATA disks, but no system | The system has no UEFI boot loader in its ESP. Install one. |
+| Nothing from an NVMe M.2 SSD | The image has no NVMe driver. See [Build the image yourself](#build-the-image-yourself). |
+
+When you are done, remove the `log_level 1` line. Without it, rEFInd never writes to the USB stick.
+
+## Settings
+
+The image has one configuration file for all NAS models, `EFI/BOOT/refind.conf`. Do not change it. Put your own
+settings in `EFI/BOOT/local.conf`. rEFInd reads `local.conf` last, so its settings replace the same settings in
+`refind.conf`.
+
+The USB stick has a FAT file system. You can edit `local.conf` on Linux, macOS or Windows.
+
+| Setting | What it does | Without the setting |
+|---|---|---|
+| `default_selection "OS_EFI"` | Starts this system when nobody selects one. Use the label of its ESP, or a word from its menu text. | rEFInd starts the system that you started last. |
+| `dont_scan_files + OS_EFI:\EFI\BOOT\BOOTX64.EFI` | Removes the second copy of GRUB on that ESP from the menu. See [One system shows two times](#one-system-shows-two-times). | Some systems show two times. |
+| `timeout 10` | Shows the menu for 10 seconds. With `0`, the menu waits until you select a system. | 5 seconds. |
+
+Rules for `local.conf`:
+
+- Put each comment on its own line. rEFInd does not accept a comment after a value.
+- A line that starts with `#` is a comment. Remove the `#` to use a setting from the template.
+
+### Find the label of an ESP
+
+The menu text under the icons shows the label. For example, `Boot EFI\debian\grubx64.efi from OS_EFI` shows the
+label `OS_EFI`.
+
+If the menu text shows a size (for example `from 512 MiB FAT volume`), the ESP has no label. Give it a label:
+
+1. Start the system.
+2. Find the ESP with `findmnt -no SOURCE /boot/efi`.
+3. Look at `/etc/fstab`. If it finds the ESP by its label, change the label there too.
+4. Set the label with `fatlabel <ESP> OS_EFI`. Use 11 characters or fewer: capital letters, digits and `_`.
+
+### A standby system
+
+> **Caution:** Set `default_selection` if you have a standby copy of your system. Without it, rEFInd starts the
+> system that you started last. After you start the standby one time, rEFInd continues to start the standby.
+
+Set `default_selection` to the label of the main system's ESP. If the main disk is not there, its menu entry is
+not there either. rEFInd then starts the first entry in the menu, which is the standby.
+
+## One system shows two times
+
+Many Linux systems have two copies of GRUB in their ESP:
+
+| Path in the ESP | Purpose |
+|---|---|
+| `EFI\debian\grubx64.efi` | The usual copy. The folder name changes with the system, for example `EFI\ubuntu`. |
+| `EFI\BOOT\BOOTX64.EFI` | The fallback copy. The firmware starts it when it has no boot entry for the disk, for example after you move the disk to a different computer. |
+
+rEFInd shows each boot loader that it finds. Thus the menu shows two icons for one system. The menu text of the
+second icon is `Boot Fallback boot loader from <LABEL>`. Both icons start the same GRUB and the same system, so
+the second icon causes no problem. It only makes the menu longer.
+
+rEFInd removes the fallback copy from the menu by itself only if the two files are identical. On Debian, they
+are frequently different.
+
+### Remove the second icon
+
+1. Find the label of the ESP (see [Find the label of an ESP](#find-the-label-of-an-esp)).
+2. Open `EFI/BOOT/local.conf` on the USB stick.
+3. Add this line, with your label in place of `OS_EFI`:
+
+   ```
+   dont_scan_files + OS_EFI:\EFI\BOOT\BOOTX64.EFI
    ```
 
-2. Make the stick: one FAT32 partition with rEFInd at the removable-media path (**writes** to `<STICK>`):
+4. For more than one ESP, put all of them on the same line, with commas between them:
 
-   ```sh
-   wipefs -a <STICK>
-   printf 'label: dos\nstart=2048, size=1048576, type=ef\n' | sfdisk <STICK>
-   mkfs.vfat -F 32 -n BOOTTEST <STICK>1
-   mount <STICK>1 /mnt
-   mkdir -p /mnt/EFI/BOOT/drivers_x64
-   cp $R/refind_x64.efi /mnt/EFI/BOOT/BOOTX64.EFI
-   cp -r $R/icons /mnt/EFI/BOOT/
-   printf 'timeout 0\nlog_level 1\ntextonly\nscanfor internal,external\n' > /mnt/EFI/BOOT/refind.conf
-   umount /mnt
+   ```
+   dont_scan_files + OMV_EFI:\EFI\BOOT\BOOTX64.EFI,STANDBY_EFI:\EFI\BOOT\BOOTX64.EFI
    ```
 
-3. Boot the stick: pick it in the BIOS boot menu, or set it as the next boot with `efibootmgr -n`.
-4. In rEFInd, pick "Reboot Computer", and boot your Linux system again.
-5. Mount the stick and read `EFI/BOOT/refind.log`. Look at the volumes rEFInd lists.
+5. Start the NAS from the USB stick, and make sure that each system shows one time.
 
-If only USB volumes are listed, the firmware has no SATA driver: go on with step 2. If your SATA disks are listed,
-your firmware can already read them, and you may not need Boot Bridge at all.
+> **Caution:** Always put the label before the path. Without a label, rEFInd removes `\EFI\BOOT\BOOTX64.EFI` on
+> all disks. Some systems (for example TrueNAS CORE and other FreeBSD systems) have only that copy. These systems
+> then do not show in the menu.
 
-## 2. Build the SATA drivers
+> **Caution:** Keep the `+` after `dont_scan_files`. Without it, the line replaces rEFInd's own list of files
+> that it does not show (shim, MokManager, memory tests and shells). These files then show as menu entries.
 
-`scripts/build/edk2-build.sh` builds `AtaAtapiPassThruDxe.efi` and `AtaBusDxe.efi` from Debian's `edk2` source
-package, in a `debian:trixie` container. Docker is the only thing it needs on the build machine, which can be
-any x86-64 Linux or Mac:
+## Mark each system with a badge
 
-```sh
-cd scripts/build
-docker run --rm -v "$PWD":/work debian:trixie bash /work/edk2-build.sh
-```
+The Boot Bridge screen shows a small badge on each system icon. The legend under the logo tells what each badge
+means:
 
-The drivers land in `out/`, with `SHA256SUMS` and `build-info.txt`. The build replaces EDK2's empty timer
-library with `StallTimerLib`; without it, the drivers print ASSERT messages and the boot is slow (see
-[the TS-877 test log](qnap-ts-877/test-log-2026-12.md), test 6).
+| Badge | Meaning |
+|---|---|
+| Green play symbol | Normal system. This is the default. |
+| Amber pause symbol | Standby copy of a different system. |
+| Blue clock arrow | Backup or older copy. |
 
-For **NVMe** M.2 SSDs you need EDK2's `NvmExpressDxe` instead. Add it to the build script; this is not tested.
+rEFInd reads the badge from the file `/.VolumeBadge.png` in the ESP of each system. A system without this file
+gets the green badge. You do not have to do anything for a normal system.
 
-## 3. Prepare the OS and test with the stick
+The OpenMediaVault standby plugin (os-clone, release 8.0.2 and later) sets the standby badge after each copy.
+When the standby becomes the new main system, the plugin removes the badge.
 
-The OS on the SATA disk must be a normal UEFI install on **one disk**: its own EFI system partition (ESP) with
-GRUB, and `/boot` on the root file system. Give the ESP a clear label; this guide uses `OS_EFI`.
+On a different Linux system, set the badge with `scripts/bootbridge-tag`:
 
-1. Put the drivers on the test stick, in `EFI/BOOT/drivers_x64/` (**writes** to the stick).
-2. Put the Boot Bridge theme on it: copy `config/theme/bootbridge/` to `EFI/BOOT/themes/bootbridge/`.
-3. Copy `config/refind.conf` to `EFI/BOOT/refind.conf`. Change `default_selection "OMV_EFI"` to your ESP label.
-   For the test, set `timeout 10` and `log_level 1`.
-4. Boot the stick. rEFInd must show your OS's GRUB as an entry, and start it after the timeout.
-5. In the OS, check that `/proc/cmdline` and `findmnt /` show the SATA disk.
+1. Copy the script and the badges to the system:
 
-Do not continue until this works. The stick is now a working boot device. Keep it as a spare.
+   ```sh
+   install -m 755 scripts/bootbridge-tag /usr/local/sbin/
+   install -d /usr/share/bootbridge/badges
+   install -m 644 config/theme/bootbridge/badges/*.png /usr/share/bootbridge/badges/
+   ```
 
-## 4. Image the boot module
+2. Set the badge. Use `standby`, `backup` or `normal`:
 
-Save the whole module before you change anything. This step only reads the module.
+   ```sh
+   bootbridge-tag backup
+   ```
 
-```sh
-dd if=<MODULE> of=/root/bootbridge/qts-module.img bs=4M iflag=direct status=progress
-sha256sum /root/bootbridge/qts-module.img > /root/bootbridge/qts-module.img.sha256
-```
+3. Make sure that the badge is correct: run `bootbridge-tag show`.
 
-Read the module a second time and compare the checksum: it must be the same. Copy the image and its `.sha256`
-to a second machine. `scripts/module-image/module-image.sh` (choice 3) does the same with checks.
+A tool that copies a full ESP also copies its badge file. After such a copy, set the badge on the copy again.
 
-## 5. Build the rEFInd module image
+## Build the image yourself
 
-Build the new module contents as a file first, the full size of the module. The zeros in it also remove the
-QTS boot loader in the first sectors, so no legacy entry can start it again.
+Build the image yourself if you want to:
 
-```sh
-cd /root/bootbridge
-SIZE=$(blockdev --getsize64 <MODULE>)
-head -c "$SIZE" /dev/zero > bootbridge-module.img     # exactly the module's size, all zeros
-LOOP=$(losetup -fP --show bootbridge-module.img)
-printf 'label: dos\nstart=2048, size=524288, type=ef\n' | sfdisk "$LOOP"
-mkfs.vfat -F 32 -n BOOTBRIDGE "${LOOP}p1"
-mount "${LOOP}p1" /mnt
-cp -r <the EFI folder from your tested stick> /mnt/     # EFI/BOOT/ with rEFInd, drivers, theme, refind.conf
-```
+- Add a driver (for example for NVMe).
+- Change the theme or the settings.
+- Compare a release with the source.
 
-In the copy on the module image, set `timeout 5` and `log_level 0` in `refind.conf`, so rEFInd never writes to
-the module. Then:
+You need Docker on Linux or macOS. On a Mac with Apple silicon, Docker runs the x86-64 build in emulation.
 
-```sh
-umount /mnt
-losetup -d "$LOOP"
-sha256sum bootbridge-module.img > bootbridge-module.img.sha256
-```
+1. Get the source:
 
-## 6. Write the module
+   ```sh
+   git clone <this repository>
+   cd boot-bridge
+   ```
 
-> **Caution:** this replaces QTS on the boot module. You need the image from step 4 to put QTS back.
+2. To put your own settings into the image, edit `config/local.conf`.
+3. Build the image:
 
-`scripts/module-image/module-image.sh` writes the image and reads it back. Put it in the same folder as the two
-images and their `.sha256` files, then:
+   ```sh
+   scripts/build/make-image.sh
+   ```
 
-```sh
-bash module-image.sh      # choice 2, pick bootbridge-module.img, type WRITE
-```
+The script does these steps:
 
-The script finds the module by its model name, stops if anything on it is mounted, checks the image file, writes
-it, and compares the module with the image. Choice 1 later shows which image the module holds.
+1. It builds the two SATA drivers (`AtaAtapiPassThruDxe.efi` and `AtaBusDxe.efi`) from the `edk2` source of
+   Debian, in a `debian:trixie` container. This takes 1 to 40 minutes. The drivers stay in
+   `scripts/build/out/`, and the next build uses them again. To build them again, delete them.
+2. It gets rEFInd from the `refind` package of Debian. It unpacks the package, but does not install it.
+3. It makes `scripts/build/out/bootbridge.img` (128 MiB). It also writes `bootbridge.img.sha256`, and
+   `IMAGE-INFO.txt` with the versions and a checksum for each file. Use these checksums to compare your build
+   with a release, file by file.
 
-## 7. Set the firmware boot entries
+To see the boot menu before you write the image to a USB stick, run `scripts/build/test-image-qemu.sh`. See
+[Test the image in a virtual machine](vm-test.md).
 
-```sh
-efibootmgr -c -d <MODULE> -p 1 -L "Boot Bridge" -l '\EFI\BOOT\BOOTX64.EFI'
-efibootmgr        # the new entry is first; note its number
-```
+The build uses `StallTimerLib` in place of the empty timer library of EDK2. Without it, the drivers show ASSERT
+messages and the start is slow. See [the TS-877 test log](qnap-ts-877/test-log-2026-12.md), test 6.
 
-Put the new entry first and your spare stick second (`efibootmgr -o`). Delete old entries that point at disks
-the firmware can't read (`efibootmgr -B -b <number>`). In the BIOS, disable the module's legacy (non-UEFI)
-entry. The firmware may add entries again for USB sticks that are plugged in; they are harmless when they come
-after the Boot Bridge entry.
+For NVMe M.2 SSDs, add the `NvmExpressDxe` driver of EDK2 to `edk2-build.sh`. Then copy it to `drivers_x64` in
+`make-image.sh`. This is not tested.
 
-## 8. Restart and check
+## Advanced: put Boot Bridge on the boot module
 
-Restart without the test stick. rEFInd shows the Boot Bridge screen for 5 seconds, then starts your OS. Check:
+The NAS has a small internal USB disk, the boot module. It holds the boot files of QTS. You can write the Boot
+Bridge image to the boot module. Then no USB stick is necessary. Do this only after the USB stick works.
+
+> **Caution:** This procedure replaces QTS on the boot module. Save the boot module first. The saved image is
+> the only way back to QTS.
+
+> **Note:** On the TS-877, a full-size image was written to the boot module. Nobody has written the 128 MiB image
+> directly to a boot module yet.
+
+Do these steps as root on the NAS, in the system that the USB stick starts. Device names change at each start, so
+find them each time:
 
 ```sh
-efibootmgr | head -1      # BootCurrent = the Boot Bridge entry
-findmnt /                 # the SATA disk
+lsblk -o NAME,SIZE,TRAN,MODEL,SERIAL,LABEL     # on most models, the boot module is "USB DISK MODULE", 4-8 GB
 ```
 
-## Put QTS back
+> **Caution:** Do not mount the boot module while you work on it. Do not put it in `/etc/fstab`.
 
-Write the image from step 4 to the module with `module-image.sh` (choice 2), then restart. QTS checks its data
-disks at the next start. **QTS sees disks with other file systems (for example ZFS or ext4 from Linux) as empty:**
-remove disks that hold data you want to keep before QTS starts.
+1. Put `scripts/module-image/module-image.sh`, `bootbridge.img` and `bootbridge.img.sha256` in one folder on a
+   data disk, for example `/root/bootbridge`.
+2. Run `bash module-image.sh`, and select choice 3 to save the boot module. The script reads the boot module two
+   times and compares the checksums.
+3. Copy the saved image and its `.sha256` file to a different computer.
+
+> **Caution:** The next step writes to the boot module.
+
+4. Run `bash module-image.sh` again. Select choice 2, select `bootbridge.img`, and type `WRITE`. The script
+   writes the image, reads the boot module again, and compares it with the image.
+5. Add a firmware boot entry for the boot module:
+
+   ```sh
+   efibootmgr -c -d <MODULE> -p 1 -L "Boot Bridge" -l '\EFI\BOOT\BOOTX64.EFI'
+   efibootmgr        # the new entry is first; write down its number
+   ```
+
+6. Put the new entry first and the USB stick second, with `efibootmgr -o`.
+7. Delete old entries for disks that the firmware cannot read, with `efibootmgr -B -b <number>`.
+8. In the BIOS, disable the legacy (non-UEFI) entry of the boot module.
+9. Remove the USB stick, and restart the NAS.
+10. Make sure that `efibootmgr | head -1` shows the Boot Bridge entry as `BootCurrent`.
+
+Keep the USB stick as a spare, second in the boot order. If the boot module fails, the firmware starts the USB
+stick.
+
+The firmware can add entries again for USB sticks that are in the NAS. These entries cause no problem when they
+come after the Boot Bridge entry.
+
+### Put QTS back
+
+> **Caution:** QTS sees disks with other file systems (for example ZFS or ext4 from Linux) as empty disks.
+> Before QTS starts, remove the disks with data that you want to keep.
+
+1. Run `bash module-image.sh`, and select choice 2.
+2. Select the saved QTS image, and type `WRITE`.
+3. Restart the NAS.
 
 ## Options
 
-- **A spare boot stick.** Keep a USB stick with the same `EFI/BOOT/` folder as the module, second in the boot
-  order. If the module fails, the firmware starts the stick instead.
-- **A standby system disk.** With a second SATA disk that holds a copy of the OS on its own ESP, rEFInd lists
-  both. If the main disk is gone, its entry is gone too, and rEFInd starts the first remaining entry. The
-  TS-877 case study does this with an OpenMediaVault plugin that copies the system disk.
-- **Text mode.** For a plain text menu, remove the `include` line from `refind.conf` and add `textonly`.
-- **Later changes.** Change the spare stick first and boot from it. Then build a new module image, write it with
-  `module-image.sh`, and keep its checksum.
+- **Your own icon for a system.** Put a PNG image of 128 × 128 pixels next to the boot loader of the system. Give
+  it the name of the boot loader, for example `EFI/debian/grubx64.png` next to `grubx64.efi`. The image replaces
+  the rEFInd icon for that menu entry only. Without it, rEFInd selects the icon from the folder name of the boot
+  loader. Thus OpenMediaVault shows the Debian icon.
+- **A standby system disk.** A second SATA disk can hold a copy of the system, with its own ESP. rEFInd shows
+  both systems. If the main disk is not there, rEFInd starts the first remaining entry. The TS-877 case study
+  uses an OpenMediaVault plugin that copies the system disk.
+- **Text mode.** For a text menu, remove the theme's `include` line from `refind.conf`, and add `textonly`.
+- **Later changes.** Change the USB stick first, and start from it. Then write the new image to the boot module
+  with `module-image.sh`.
+
+## Trademarks
+
+QNAP, QTS and TS-877 are trademarks of QNAP Systems, Inc. Boot Bridge is not related to QNAP, and QNAP does not
+support it.

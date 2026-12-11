@@ -1,31 +1,39 @@
 QNAP boot module images
 =======================
 
-This partition (label MODULE_IMG) holds whole-module images of the NAS's internal boot module (the "DOM",
-model "USB DISK MODULE"), each with its .sha256:
+This partition (label MODULE_IMG) holds images of the full internal boot module of the NAS (the "DOM", model
+"USB DISK MODULE"). Each image has a .sha256 file:
 
-  qts-dom-<date>.img      the original QNAP QTS module, as it came from QNAP
-  refind-dom-<date>.img   rEFInd + EDK2 AHCI drivers, boots Linux from the internal SATA disks
+  qts-dom-<date>.img      the original QTS boot module, as it came from QNAP
+  refind-dom-<date>.img   rEFInd and the EDK2 AHCI drivers; starts Linux from the internal SATA disks
 
-Partition 1 of this stick (REFIND_A) is the backup rEFInd boot stick: the same files as the module.
+WARNING: A write to the boot module replaces all of its contents. Use only images of this NAS. There is no
+         warranty. A mistake can make the NAS unable to start. Keep a saved QTS image of the boot module.
 
-Write an image back with the menu script (as root, on the NAS, from a running Linux):
-  1. Mount this partition, for example:  mount -o ro LABEL=MODULE_IMG /mnt   (read-only is enough for a write)
-  2. Run:                                  cd /mnt && bash module-image.sh
-  3. Pick 1 to see what the module holds now, 2 to write an image (type WRITE to confirm). The script reads the
-     module back and compares the checksum.
-  4. Unmount:                              cd / && umount /mnt
-  (To save the module as a new image with menu 3, mount the partition read-write.)
+Partition 1 of this stick (REFIND_A) is the spare rEFInd boot stick. It has the same files as the boot module.
 
-Without the script (find the module by its model, never guess sdX):
+Write an image to the boot module with the menu script. Do these steps as root on the NAS, in a Linux system:
+  1. Mount this partition read-only:   mount -o ro LABEL=MODULE_IMG /mnt
+     (Read-only is sufficient to write an image. To save the boot module as a new image with choice 3,
+     mount the partition read-write.)
+  2. Start the script:                 cd /mnt && bash module-image.sh
+  3. Select 1 to see which image the boot module holds now.
+  4. Select 2 to write an image. Type WRITE to confirm. The script reads the boot module again and compares
+     the checksum.
+  5. Unmount the partition:            cd / && umount /mnt
+
+Without the script (find the boot module by its model; do not guess sdX):
   lsblk -o NAME,SIZE,MODEL                                    # MODEL "USB DISK MODULE"
   sha256sum -c NAME.img.sha256
   dd if=NAME.img of=/dev/sdX bs=4M conv=fsync status=progress
-  head -c $(stat -c %s NAME.img) /dev/sdX | sha256sum          # must match NAME.img.sha256
+  head -c $(stat -c %s NAME.img) /dev/sdX | sha256sum          # must be the same as NAME.img.sha256
 
-After a write, in the BIOS:
-  - QTS image:    boot the module's legacy entry ("USB DISK MODULE ..."). Legacy boot must be on.
-  - rEFInd image: boot the module's UEFI entry, as Boot Option #1.
+WARNING: QTS sees Linux data disks (ZFS, ext4 and others) as empty. Before you start QTS, remove the data disks
+         that you want to keep.
 
-WARNING: QTS sees Linux data disks (ZFS, ext4, ...) as blank. Never let it initialise them.
-Without these images: QNAP's "NAS Recovery Guide for x86-based NAS" (Clonezilla image + Qfinder Pro).
+After you write an image, do this in the BIOS:
+  - QTS image:    start the legacy entry of the boot module ("USB DISK MODULE ..."). Legacy boot must be on.
+  - rEFInd image: start the UEFI entry of the boot module, as Boot Option #1.
+
+Without these images, use the "NAS Recovery Guide for x86-based NAS" of QNAP (Clonezilla image and
+Qfinder Pro).

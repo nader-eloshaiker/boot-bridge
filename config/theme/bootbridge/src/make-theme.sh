@@ -2,7 +2,7 @@
 # Rebuild the theme's PNG files from the SVG sources in this folder, with headless Chrome or Chromium.
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-#   ./make-theme.sh           render *.svg to ../*.png and ../icons/*.png
+#   ./make-theme.sh           render *.svg to ../*.png, ../icons/*.png and ../badges/*.png
 #   ./make-theme.sh --svg     first regenerate the SVG sources from gen.html (font.js + mark.js), then render
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -20,8 +20,9 @@ import sys, re, json, html
 d = sys.stdin.read()
 j = json.loads(html.unescape(re.search(r"<pre id=\"o\">(.*?)</pre>", d, re.S).group(1)))
 hdr = "<!-- SPDX-License-Identifier: GPL-3.0-or-later -->\n"
-for k, f in (("banner", "banner.svg"), ("big", "selection_big.svg"), ("small", "selection_small.svg")):
-    open(f, "w").write(hdr + j[k] + "\n")
+names = {"banner": "banner.svg", "big": "selection_big.svg", "small": "selection_small.svg"}
+for k, v in j.items():
+    open(names.get(k, k + ".svg"), "w").write(hdr + v + "\n")
 '
 fi
 
@@ -38,3 +39,8 @@ render banner.svg ../banner.png
 render selection_big.svg ../selection_big.png
 render selection_small.svg ../selection_small.png
 for i in func_reset func_shutdown func_firmware; do render "$i.svg" "../icons/$i.png"; done
+# role badges: bootbridge-tag and the standby plugin copy one to /.VolumeBadge.png on a system's ESP
+mkdir -p ../badges
+for b in normal standby backup; do render "badge-$b.svg" "../badges/$b.png"; done
+# a system without a /.VolumeBadge.png gets rEFInd's default badge for its disk type: here the "normal" badge
+for v in vol_internal vol_external vol_optical; do cp ../badges/normal.png "../icons/$v.png"; echo "../icons/$v.png  (copy of normal)"; done

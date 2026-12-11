@@ -1,6 +1,6 @@
 # Site-specific values, as-run scripts, logs and handoff notes: never publish
 /local/
-# Build output and images
+# Build output and images (scripts/build/out/ holds the drivers, the image and the build logs)
 *.efi
 *.img
 *.deb
@@ -10,3 +10,4 @@
 .claude/
 # macOS
 .DS_Store
+/scripts/build/out/

@@ -1,0 +1,85 @@
+#!/bin/bash
+# bootbridge-tag: set the badge of this system on the Boot Bridge screen (normal, standby or backup).
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# rEFInd shows a small badge at the lower right of each system icon. It reads the badge from the file
+# /.VolumeBadge.png in the EFI partition (ESP) of the system. This script writes or removes that file.
+# A system without the file gets the default badge of the theme: the "normal" badge.
+#
+#   bootbridge-tag show       Show the badge of this system.
+#   bootbridge-tag normal     Remove the badge file. The "normal" badge then shows.
+#   bootbridge-tag standby    Set the standby badge.
+#   bootbridge-tag backup     Set the backup badge.
+#
+# Options:
+#   --esp DIR    The mount point of the ESP (default: /boot/efi).
+#   --force      Replace or remove a /.VolumeBadge.png that this script did not write.
+#
+# The script reads the badges from $BOOTBRIDGE_BADGES, /usr/share/bootbridge/badges, or
+# config/theme/bootbridge/badges in this repository.
+# If the OpenMediaVault standby plugin (os-clone) is installed, do not set the standby badge by hand. The plugin
+# sets it after each copy, and removes it when the standby becomes the new main system.
+# A tool that copies a full ESP also copies the badge file. After such a copy, set the badge on the copy again.
+set -euo pipefail
+
+usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; }
+ESP=/boot/efi
+FORCE=0
+MODE=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --esp) ESP=${2:?--esp needs a directory}; shift 2 ;;
+        --force) FORCE=1; shift ;;
+        show|normal|standby|backup) MODE=$1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown argument: $1. See --help." >&2; exit 2 ;;
+    esac
+done
+[ -n "$MODE" ] || { usage; exit 2; }
+
+ROLES="normal standby backup"
+HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+BADGES=
+for d in "${BOOTBRIDGE_BADGES:-}" /usr/share/bootbridge/badges "$HERE/../config/theme/bootbridge/badges"; do
+    [ -n "$d" ] && [ -f "$d/standby.png" ] && { BADGES=$d; break; }
+done
+[ -n "$BADGES" ] || { echo "The badge files are not there. Set BOOTBRIDGE_BADGES=/path/to/badges." >&2; exit 1; }
+
+mountpoint -q "$ESP" || { echo "$ESP is not a mount point. Give the mount point of the ESP with --esp." >&2; exit 1; }
+[ "$(findmnt -no FSTYPE "$ESP")" = vfat ] || { echo "$ESP does not have a FAT file system, so it is not an ESP." >&2; exit 1; }
+FILE=$ESP/.VolumeBadge.png
+
+current() {   # print one of the roles, or "other" for a file this script did not write
+    [ -e "$FILE" ] || { echo normal; return; }
+    local r
+    for r in $ROLES; do
+        cmp -s "$FILE" "$BADGES/$r.png" && { echo "$r"; return; }
+    done
+    # the standby plugin ships its own copy of the standby badge
+    [ -f /usr/share/os-clone/standby-badge.png ] && cmp -s "$FILE" /usr/share/os-clone/standby-badge.png && { echo standby; return; }
+    echo other
+}
+
+NOW=$(current)
+if [ "$MODE" = show ]; then
+    case "$NOW" in
+        other) echo "$FILE is not a Boot Bridge badge. rEFInd shows it as it is." ;;
+        *) echo "$NOW" ;;
+    esac
+    exit 0
+fi
+
+if [ "$NOW" = other ] && [ "$FORCE" = 0 ]; then
+    echo "bootbridge-tag did not write $FILE. To replace or remove it, add --force." >&2
+    exit 1
+fi
+[ "$(id -u)" = 0 ] || { echo "Run this script as root. Only root can write to the ESP." >&2; exit 1; }
+
+if [ "$MODE" = normal ]; then
+    rm -f "$FILE"
+else
+    cp "$BADGES/$MODE.png" "$FILE.new"
+    mv -f "$FILE.new" "$FILE"
+fi
+sync -f "$ESP" 2>/dev/null || sync
+echo "$NOW -> $MODE"

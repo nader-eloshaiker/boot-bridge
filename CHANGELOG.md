@@ -1,28 +1,42 @@
 # Changelog
 
-All notable changes to this project are written in this file.
+This file records all important changes to the project.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project will use
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) for its releases.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases will use
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ### Added
 
-- Boot from internal SATA disks: rEFInd plus two EDK2 UEFI drivers (`AtaAtapiPassThruDxe` and `AtaBusDxe`) on
-  the QNAP boot module. rEFInd loads the drivers, and then starts GRUB from the SATA disk. Tested on a TS-877
-  only.
-- `scripts/build/edk2-build.sh`: builds the two drivers from Debian's `edk2` source package in a
+- Start from internal SATA disks: rEFInd and two EDK2 UEFI drivers (`AtaAtapiPassThruDxe` and `AtaBusDxe`) on a
+  USB stick or on the QNAP boot module. rEFInd loads the drivers, and then starts GRUB from the SATA disk. Tested
+  on a TS-877 only.
+- A ready-made image, `bootbridge.img` (128 MiB, FAT32). Write it to a USB stick, and start the NAS from it.
+  `refind.conf` is the same for all NAS models. Your own settings go in `local.conf` on the stick.
+- `scripts/build/make-image.sh` builds the drivers and the image. It needs only Docker (Linux, or macOS with Intel
+  or Apple silicon). The drivers that it builds are identical, byte for byte, to the drivers tested on the
+  TS-877.
+- `scripts/build/edk2-build.sh` builds the two drivers from the `edk2` source package of Debian, in a
   `debian:trixie` container.
-- `scripts/build/StallTimerLib/`: a TimerLib on top of the firmware's `gBS->Stall()`.
-- `scripts/module-image/module-image.sh`: a menu script that shows, saves or writes back a whole-module image
-  (QTS or rEFInd), with a read-back check.
-- Boot Bridge rEFInd theme.
-- Migration scripts for the TS-877 case study (`scripts/migrate/`), and the test scripts (`scripts/tests/`).
+- `scripts/build/StallTimerLib/`: a TimerLib that uses `gBS->Stall()` of the firmware.
+- `scripts/module-image/module-image.sh`: a menu script that shows, saves or writes an image of the full boot
+  module (QTS or Boot Bridge). It reads the boot module again after a write and compares the checksum.
+- The Boot Bridge theme for rEFInd.
+- Badges on the boot screen (normal, standby, backup), with a legend under the logo. The OpenMediaVault standby
+  plugin sets the standby badge. `scripts/bootbridge-tag` sets a badge by hand.
+- `scripts/build/test-image-qemu.sh` starts the image in a virtual machine (QEMU with OVMF), and saves
+  screenshots of the menu. `docs/vm-test.md` tells how to use it, and gives the test results.
+- Documents: tested models (`docs/models.md`), how to make a release (`docs/releasing.md`), a start page for the
+  TS-877 case study, and a README for `scripts/tests/` and `scripts/migrate/`.
+- The migration scripts of the TS-877 case study (`scripts/migrate/`), and the test scripts (`scripts/tests/`).
 
 ### Fixed
 
-- The EDK2 ATA drivers built with `MdeModulePkg.dsc` as it is linked the null TimerLib. They showed many
-  `ASSERT` messages on the screen, and their delays did not wait at all, so the driver had no real waits for
-  the SATA controller. The build now links `StallTimerLib`, which waits with the firmware's `gBS->Stall()`, and
-  turns off `ASSERT` and `DEBUG` output.
+- The tools row showed the default tools of rEFInd after our tools (about, shut down, restart and firmware
+  again). The rEFInd binary of Debian does not clear its default list for `showtools`. The configuration now
+  fills all 12 places.
+- The EDK2 ATA drivers, built with `MdeModulePkg.dsc` as it is, used the empty TimerLib. They showed many
+  `ASSERT` messages on the screen. Their waits did not wait at all, so the drivers gave the SATA controller no
+  time. The build now uses `StallTimerLib`, which waits with `gBS->Stall()` of the firmware. It also turns off the
+  `ASSERT` and `DEBUG` output.

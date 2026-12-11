@@ -2,102 +2,121 @@
 
 # Boot Bridge
 
-**Boot Linux from the internal SATA disks of a QNAP NAS whose firmware can't see them.**
+**Start Linux from the internal SATA disks of a QNAP NAS, when the firmware cannot read these disks.**
 
-Many x86 QNAP models boot QTS from an internal USB boot module, and their UEFI firmware has no SATA (AHCI) driver.
-So after you replace QTS, nothing on the internal SATA disks or M.2 slots is visible before the OS starts, and an
-OS installed there can't boot. Boot Bridge works around that with standard, open-source parts:
+Many x86 QNAP models start QTS from an internal USB boot module. Their UEFI firmware has no SATA (AHCI) driver.
+Thus, when you replace QTS, the firmware cannot see the internal SATA disks or the M.2 slots. A system that you
+install there cannot start. Boot Bridge solves this problem with standard open-source parts:
 
-1. A small boot device that the firmware *can* read: QNAP's internal USB boot module, or a USB stick.
-2. On it: the [rEFInd](https://www.rodsbooks.com/refind/) boot manager, plus two standard
-   [EDK2](https://github.com/tianocore/edk2) UEFI drivers, `AtaAtapiPassThruDxe` and `AtaBusDxe`. rEFInd loads the
-   drivers, and the SATA disks appear within about a second.
-3. rEFInd then starts the normal boot loader (GRUB) from the SATA disk's own EFI partition. The OS is a standard
-   one-disk install. Kernel and boot loader updates write only to the SATA disk, never to the boot module.
+1. A small boot device that the firmware can read: a USB stick, or the internal USB boot module of the NAS.
+2. On the boot device, the [rEFInd](https://www.rodsbooks.com/refind/) boot menu and two standard
+   [EDK2](https://github.com/tianocore/edk2) UEFI drivers, `AtaAtapiPassThruDxe` and `AtaBusDxe`. rEFInd loads
+   the drivers. The SATA disks become visible in about one second.
+3. rEFInd starts the usual boot loader (GRUB) from the EFI partition of the SATA disk. The system is a standard
+   installation on one disk. Kernel and boot loader updates write only to the SATA disk, never to the boot
+   device.
 
-rEFInd's automatic scan stays on, so the menu offers any system it finds on the SATA disks, not only Linux.
+rEFInd finds all systems on the SATA disks, not only Linux, and shows them in its menu.
 
-> **Disclaimer: tested on one model only**, a QNAP TS-877 (AMD Ryzen, AMI Aptio firmware) running
-> OpenMediaVault 8 (Debian 13). Other x86 QNAP models with the same limit (for example the rest of the TS-x77
-> series) should work the same way, but that's not tested. No warranty: you can make your NAS unbootable, and
-> you can lose data. Reports from other models are welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+> **Warning:** Boot Bridge is tested on one model only: a QNAP TS-877 (AMD Ryzen, AMI Aptio firmware) with
+> OpenMediaVault 8 (Debian 13). Other x86 QNAP models with the same limit (for example the other TS-x77 models)
+> will probably work the same way, but nobody has tested them (see [Tested models](docs/models.md)). There is no
+> warranty. A mistake can make your NAS unable to start, and you can lose data. Reports from other models are
+> welcome (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Screenshots
 
-| Before: rEFInd in text mode | Boot Bridge theme (mock-up) |
+| Before: rEFInd in text mode | Boot Bridge |
 |---|---|
-| ![rEFInd text menu on the TS-877](docs/assets/screenshots/refind-text-menu-before.png) | ![Boot Bridge theme, mock-up](docs/assets/screenshots/refind-bootbridge-mockup.png) |
+| ![rEFInd text menu on the TS-877](docs/assets/screenshots/refind-text-menu-before.png) | ![The Boot Bridge screen on the TS-877](docs/assets/screenshots/refind-bootbridge-ts877.jpg) |
 
-The left photo is from a test boot on the TS-877. The right image is a mock-up made from the theme files; a
-photo from the hardware replaces it after the theme's first test boot.
+Both photos are from the TS-877. The right photo shows OpenMediaVault (normal badge) and its standby copy
+(standby badge) on the two M.2 SSDs.
 
 ## Get started
 
-Follow the [install guide](docs/install.md). It goes from "does my QNAP have the problem?" to a NAS that boots
-from its boot module, with a way back to QTS at every step.
+1. Download `bootbridge.img` from the Releases page.
+2. Write it to a USB stick with balenaEtcher, Raspberry Pi Imager or `dd`.
+3. Start the NAS from the USB stick.
+
+The [install guide](docs/install.md) gives the full procedure. It also tells you how to:
+
+- Change the settings.
+- Build the image yourself with `scripts/build/make-image.sh` (you need only Docker).
+- Put Boot Bridge on the internal boot module.
 
 ## What you need
 
-- An x86-64 QNAP with UEFI firmware that boots from USB (its boot module counts as USB).
-- SATA controllers in **AHCI mode** (PCI class `0106`). Check with `lspci -nn | grep -i sata`.
-- **Secure Boot off**, or sign rEFInd and the drivers yourself.
-- An image of the QNAP boot module before you change it, so QTS can be put back. 256 MiB of it is enough for
-  rEFInd and the drivers.
-- Debian or similar to build the drivers (in a container: `scripts/build/edk2-build.sh`).
+- An x86-64 QNAP with UEFI firmware that can start from USB. The boot module is a USB device.
+- SATA controllers in **AHCI mode** (PCI class `0106`). To check, run `lspci -nn | grep -i sata`.
+- **Secure Boot off**. As an alternative, sign rEFInd and the drivers with your own keys.
+- A USB stick. To use the internal boot module, save an image of it first, so that you can put QTS back.
 
-**NVMe** M.2 SSDs need EDK2's `NvmExpressDxe` instead of the two SATA drivers. It's the same method, and the
-build script needs one more module. Not tested here.
+**NVMe** M.2 SSDs need the `NvmExpressDxe` driver of EDK2. The method is the same, but the build needs one more
+driver. This is not tested.
 
-## How to tell whether your firmware has the problem
+## Does your NAS have the problem?
 
-Your QNAP probably has it if its BIOS boot menu lists only USB devices and the boot module, and none of the
-internal disks. To be sure, do step 1 of the [install guide](docs/install.md): boot rEFInd from a USB stick with
-`log_level 1`, first without the two EDK2 drivers and then with them. If the SATA volumes appear in rEFInd's log
-only with the drivers, the firmware has no SATA driver, and Boot Bridge is for you.
+Your NAS probably has the problem if its BIOS boot menu shows only USB devices and the boot module, and no
+internal disk. To make sure, start the NAS from the Boot Bridge USB stick:
+
+- If the menu shows the systems on your SATA disks, Boot Bridge works for your NAS.
+- If the menu shows no system, see "If no system shows" in the [install guide](docs/install.md).
 
 ## Contents
 
-| Path | What |
+| Path | Contents |
 |---|---|
-| `docs/install.md` | The install guide, for any x86 QNAP with this problem |
-| `docs/index.html` | The project web page (GitHub Pages serves the `docs/` folder) |
-| `config/refind.conf` | The rEFInd config for the boot device |
-| `config/theme/bootbridge/` | The Boot Bridge rEFInd theme: banner, selection images, tool icons, SVG sources |
-| `scripts/build/edk2-build.sh` | Builds `AtaAtapiPassThruDxe.efi` and `AtaBusDxe.efi` from Debian's edk2 source, in a `debian:trixie` container |
-| `scripts/build/StallTimerLib/` | A small EDK2 library the build needs (BSD-2-Clause-Patent); see the TS-877 test log, test 6 |
-| `scripts/module-image/` | `module-image.sh`, a menu script that shows, saves or writes back a whole-module image (QTS or rEFInd), with read-back check |
-| `docs/qnap-ts-877/` | The TS-877 case study: tests, the plan as carried out, and how it booted before |
-| `scripts/tests/`, `scripts/migrate/` | The TS-877 test and migration scripts, in the order they ran |
+| `docs/install.md` | The install guide for all x86 QNAP models with this problem |
+| `docs/models.md` | The tested models, and how to add your model |
+| `docs/vm-test.md` | How to test the image in a virtual machine, and the test results |
+| `docs/releasing.md` | How to build, check and publish a release (for maintainers) |
+| `docs/index.html` | The project web page (GitHub Pages uses the `docs/` folder) |
+| `config/refind.conf` | The rEFInd configuration. It is the same for all NAS models. |
+| `config/local.conf` | The template for your own settings |
+| `config/theme/bootbridge/` | The Boot Bridge theme: banner with badge legend, selection images, tool icons, badges, SVG sources |
+| `scripts/build/make-image.sh` | Builds the drivers and `bootbridge.img`, with Docker |
+| `scripts/build/test-image-qemu.sh` | Starts `bootbridge.img` in a virtual machine, and saves screenshots of the menu |
+| `scripts/build/edk2-build.sh` | Builds `AtaAtapiPassThruDxe.efi` and `AtaBusDxe.efi` from the edk2 source of Debian, in a `debian:trixie` container |
+| `scripts/build/StallTimerLib/` | A small EDK2 library that the build needs (BSD-2-Clause-Patent). See the TS-877 test log, test 6. |
+| `scripts/bootbridge-tag` | Marks a system as normal, standby or backup on the boot screen |
+| `scripts/module-image/` | `module-image.sh`: a menu script that shows, saves or writes an image of the full boot module, and then reads it back to check it |
+| `docs/qnap-ts-877/` | The TS-877 case study: the tests, the plan, and how the NAS started before. Start with its `README.md`. |
+| `scripts/tests/`, `scripts/migrate/` | The TS-877 test and migration scripts. The `README.md` in each folder tells which test or plan step each script belongs to. |
 
-## Before you use any of it
+## Before you use the scripts
 
-- **Placeholders.** The scripts were written for one machine. Values like `<ROOT_UUID>` or `<TEST_STICK_SERIAL>`
-  stand for that machine's disk serials and UUIDs. Fill in your own. Every script that writes to a disk first
-  checks it by serial number and label.
-- **Disk names change between boots** (`sdc` today may be `sdd` tomorrow). Identify disks by serial, label or UUID.
-- **Image the boot module before you write to it.** QTS can then be put back (`scripts/module-image/module-image.sh`,
-  choice 3, saves the whole module). Without an image, QNAP's "NAS Recovery Guide for x86-based NAS" (a
-  Clonezilla image, then Qfinder Pro) restores it.
-- **Don't install Debian's `refind` package** on the machine: its setup writes to the EFI partition and the firmware
-  boot entries. Unpack it instead (`apt-get download refind`, `dpkg-deb -x`).
-- **In rEFInd, `timeout -1` starts the default entry at once.** Use `timeout 0` while testing, and limit what
-  rEFInd scans, or it may start a different system.
-- **QTS sees ZFS (or any non-QNAP) data disks as blank.** Never let QTS start with data disks you want
-  to keep. Keep the boot module's legacy entry disabled.
+- **Placeholders.** The scripts in `scripts/tests/` and `scripts/migrate/` are for one machine. Values like
+  `<ROOT_UUID>` or `<TEST_STICK_SERIAL>` are placeholders for the serial numbers and UUIDs of that machine. Put
+  your own values in their place. Each script that writes to a disk first checks the disk by serial number and
+  label.
+- **Disk names change at each start.** For example, `sdc` today can be `sdd` tomorrow. Find disks by serial
+  number, label or UUID.
+- **Save the boot module before you write to it.** You can then put QTS back. `module-image.sh` (choice 3) saves
+  the full boot module. Without a saved image, use the "NAS Recovery Guide for x86-based NAS" of QNAP (a
+  Clonezilla image, then Qfinder Pro).
+- **Do not install the `refind` package of Debian** on the NAS. Its setup writes to the EFI partition and to the
+  firmware boot entries. Unpack it (`apt-get download refind`, `dpkg-deb -x`).
+- **In rEFInd, `timeout -1` starts the default entry immediately.** Use `timeout 0` when you test. Also limit
+  what rEFInd scans. If you do not, rEFInd can start a different system.
+- **QTS sees ZFS data disks (and all other non-QNAP data disks) as empty.** Do not let QTS start with data disks
+  that you want to keep. Keep the legacy entry of the boot module disabled.
 
 ## Status
 
-Work in progress, not yet published. On the TS-877 the method runs in production since 2026-12-11: the NAS boots
-from rEFInd on its boot module. The graphical theme is not yet tested on hardware. See
-[the TS-877 plan](docs/qnap-ts-877/boot-module-plan.md).
+Boot Bridge is not yet published. On the TS-877, the method is in use since 2026-12-11: the NAS starts from
+rEFInd on its boot module. Since the evening of 2026-12-11, the boot module holds the files of the ready-made
+image, with the graphical theme. The image itself, written as it is to a USB stick, is not yet tested on
+hardware. See [the TS-877 plan](docs/qnap-ts-877/boot-module-plan.md).
 
 ## Licence
 
 Boot Bridge is free software under the [GNU General Public License v3.0 or later](LICENSE).
-`scripts/build/StallTimerLib/` uses EDK2's licence, BSD-2-Clause-Patent, so that it can go upstream.
-See [THIRD_PARTY.md](THIRD_PARTY.md) for rEFInd, EDK2 and the other software that Boot Bridge uses.
+`scripts/build/StallTimerLib/` uses the EDK2 licence, BSD-2-Clause-Patent, so that it can go into EDK2. See
+[THIRD_PARTY.md](THIRD_PARTY.md) for rEFInd, EDK2 and the other software that Boot Bridge uses.
 
-QNAP, QTS and TS-877 are trademarks of QNAP Systems, Inc. Boot Bridge is not affiliated with or endorsed by QNAP.
+QNAP, QTS and TS-877 are trademarks of QNAP Systems, Inc. Boot Bridge is not related to QNAP, and QNAP does not
+support it.
 
 ## Contributing
 

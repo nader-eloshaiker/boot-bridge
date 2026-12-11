@@ -3,7 +3,8 @@
 # /work. Builds EDK2's AHCI (SATA) UEFI drivers from Debian's edk2 source: AtaAtapiPassThruDxe (talks to the
 # AHCI controller) and AtaBusDxe (disk BlockIo). Output: /work/out/*.efi, SHA256SUMS, build-info.txt.
 #
-#   docker run --rm -v "$PWD":/work debian:trixie bash /work/edk2-build.sh
+#   docker run --rm --platform linux/amd64 -v "$PWD":/work debian:trixie bash /work/edk2-build.sh
+#   (or let make-image.sh run it; --platform matters on Apple silicon: the drivers are x86-64)
 #
 # Version 2 (2026-12-10). Version 1 built with MdeModulePkg.dsc as it is. That links the null TimerLib
 # (BaseTimerLibNullTemplate): its MicroSecondDelay() does not wait and prints
