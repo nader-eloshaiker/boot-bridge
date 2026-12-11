@@ -1,0 +1,16 @@
+# Normalise text files to LF line endings.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.conf text eol=lf
+*.c text eol=lf
+*.inf text eol=lf
+
+# Binary files: no line-ending changes, no text diff.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.img binary
+*.efi binary

@@ -1,0 +1,29 @@
+## @file
+#  TimerLib for UEFI drivers that are loaded by a boot manager (rEFInd) on a running firmware.
+#  MicroSecondDelay() and NanoSecondDelay() use the firmware's own Boot Services Stall(), so they need no
+#  platform-specific timer (ACPI PM timer, APIC, TSC frequency). The performance counter is the TSC,
+#  calibrated once against Stall().
+#
+#  Why: MdeModulePkg.dsc links BaseTimerLibNullTemplate, whose MicroSecondDelay() does not wait and ASSERTs.
+#  The AHCI driver (AtaAtapiPassThruDxe) then has no real waits for the SATA controller.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = StallTimerLib
+  FILE_GUID      = 59a87ea7-2e89-47c4-b2e5-bf0bfb844e2d
+  MODULE_TYPE    = UEFI_DRIVER
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = TimerLib|UEFI_DRIVER DXE_DRIVER UEFI_APPLICATION
+
+[Sources]
+  StallTimerLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  UefiBootServicesTableLib

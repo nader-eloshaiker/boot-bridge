@@ -1,0 +1,164 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Boot Bridge project page. GitHub Pages serves the docs/ folder; install.md renders as install.html there.
+     TODO at release: put the repository URL into the two links marked data-repo. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boot Bridge: boot Linux from the SATA disks of a QNAP NAS</title>
+<meta name="description" content="Boot Bridge lets x86 QNAP NAS boxes, whose firmware has no SATA driver, boot Linux from their internal SATA disks and M.2 SSDs, with rEFInd and two EDK2 drivers on the QNAP boot module.">
+<link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0f141b; --bg2: #161d27; --line: #243042; --text: #e6edf3; --muted: #9aa5b1;
+    --blue: #7aa2f7; --amber: #f5a524;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  a { color: var(--blue); }
+  code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg2);
+         padding: 0.1em 0.35em; border-radius: 4px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--line); }
+  nav { display: flex; align-items: center; gap: 24px; height: 64px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
+               font-weight: 600; letter-spacing: 0.06em; }
+  nav .brand img { width: 44px; height: auto; }
+  nav .links { margin-left: auto; display: flex; gap: 20px; font-size: 15px; }
+  nav .links a { color: var(--muted); text-decoration: none; }
+  nav .links a:hover { color: var(--text); }
+  .hero { text-align: center; padding: 72px 0 56px; }
+  .hero img.banner { width: min(600px, 100%); height: auto; }
+  .hero h1 { font-size: clamp(28px, 4.5vw, 42px); line-height: 1.2; margin: 28px 0 14px; font-weight: 650; }
+  .hero p.lead { color: var(--muted); font-size: 19px; max-width: 720px; margin: 0 auto 30px; }
+  .btn { display: inline-block; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;
+         margin: 4px 6px; border: 1px solid var(--blue); }
+  .btn.primary { background: var(--blue); color: #0b1018; }
+  .btn.ghost { color: var(--blue); }
+  section { padding: 48px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 26px; margin: 0 0 18px; }
+  .note { border-left: 3px solid var(--amber); background: var(--bg2); padding: 14px 18px; border-radius: 0 8px 8px 0;
+          color: var(--text); }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 24px; }
+  .step { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .step .n { color: var(--amber); font-weight: 700; font-size: 14px; letter-spacing: 0.08em; }
+  .step h3 { margin: 6px 0 8px; font-size: 18px; }
+  .step p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  ul.check { padding-left: 1.2em; }
+  ul.check li { margin: 6px 0; }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  @media (max-width: 760px) {
+    .steps, .shots { grid-template-columns: 1fr; }
+    nav .links { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#top"><img src="assets/logo-mark.svg" alt="">BOOT BRIDGE</a>
+      <div class="links">
+        <a href="#how">How it works</a>
+        <a href="install.html">Install</a>
+        <a href="qnap-ts-877/boot-module-plan.html">Case study</a>
+        <a href="#" data-repo>Source</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <img class="banner" src="assets/banner.svg" alt="Boot Bridge logo: a suspension bridge with a power symbol">
+    <h1>Boot Linux from the SATA disks of a QNAP NAS</h1>
+    <p class="lead">Many x86 QNAP models have firmware that cannot see their own SATA disks and M.2 slots. Boot
+      Bridge puts a small, standard boot manager on the QNAP boot module, so that the NAS can start any system
+      installed on those disks.</p>
+    <a class="btn primary" href="install.html">Read the install guide</a>
+    <a class="btn ghost" href="#" data-repo>Get the source</a>
+  </div>
+
+  <section id="problem">
+    <div class="wrap">
+      <h2>The problem</h2>
+      <p>QNAP's x86 NAS boxes start QTS from a small internal USB boot module. Their UEFI firmware only needs to
+        read that module, so it often has no SATA (AHCI) driver at all. Replace QTS with OpenMediaVault, Debian or
+        another system on an internal disk, and the firmware cannot find it: the disks and M.2 slots are invisible
+        until an OS starts.</p>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p>Only standard, open-source parts, and nothing on the boot module changes after you set it up.</p>
+      <div class="steps">
+        <div class="step"><div class="n">1 · FIRMWARE</div><h3>Boot module</h3>
+          <p>The firmware starts <a href="https://www.rodsbooks.com/refind/">rEFInd</a> from the QNAP boot module,
+            which it can read, like any USB stick.</p></div>
+        <div class="step"><div class="n">2 · THE BRIDGE</div><h3>SATA drivers</h3>
+          <p>rEFInd loads two <a href="https://github.com/tianocore/edk2">EDK2</a> UEFI drivers. Within about a
+            second, every SATA disk and M.2 SSD is visible.</p></div>
+        <div class="step"><div class="n">3 · YOUR SYSTEM</div><h3>Normal boot</h3>
+          <p>rEFInd starts the boot loader on the disk itself. Kernel and GRUB updates go to that disk, never to
+            the module.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <h2>Screens</h2>
+      <div class="shots">
+        <figure><img src="assets/screenshots/refind-text-menu-before.png" alt="rEFInd text menu on a TS-877"
+          loading="lazy"><figcaption>Before: rEFInd in text mode, on the TS-877 during testing.</figcaption></figure>
+        <figure><img src="assets/screenshots/refind-bootbridge-mockup.png" alt="The Boot Bridge rEFInd theme"
+          loading="lazy"><figcaption>The Boot Bridge theme. Mock-up made from the theme files; a photo from
+          the hardware follows.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="need">
+    <div class="wrap">
+      <h2>What you need</h2>
+      <ul class="check">
+        <li>An x86-64 QNAP whose UEFI firmware boots from USB. The boot module counts as USB.</li>
+        <li>SATA controllers in AHCI mode. NVMe needs a different EDK2 driver and is not tested.</li>
+        <li>Secure Boot off, or rEFInd and the drivers signed with your own keys.</li>
+        <li>An image of your boot module, so that you can put QTS back at any time.</li>
+        <li>Docker on any machine, to build the two drivers from Debian's EDK2 source.</li>
+      </ul>
+      <p class="note"><strong>Tested on one model only:</strong> a QNAP TS-877 (AMD Ryzen, AMI Aptio firmware)
+        with OpenMediaVault 8. Other models should work the same way, but nobody has tested them yet. There is no
+        warranty: you can make your NAS unbootable and lose data. Test reports from other models are very
+        welcome.</p>
+    </div>
+  </section>
+
+  <section id="licence">
+    <div class="wrap">
+      <h2>Free software</h2>
+      <p>Boot Bridge is licensed under the GNU General Public License v3.0 or later. Its small EDK2 timer library
+        uses EDK2's BSD-2-Clause-Patent licence, so that it can go upstream. rEFInd and EDK2 belong to their
+        authors; the scripts download and build them on your own machine.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Boot Bridge · GPL-3.0-or-later · QNAP, QTS and TS-877 are trademarks of QNAP Systems, Inc. Boot Bridge is not
+    affiliated with or endorsed by QNAP.
+  </div>
+</footer>
+</body>
+</html>

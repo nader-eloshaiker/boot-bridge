@@ -1,0 +1,12 @@
+# Site-specific values, as-run scripts, logs and handoff notes: never publish
+/local/
+# Build output and images
+*.efi
+*.img
+*.deb
+
+# Claude Code project notes: local only
+/CLAUDE.md
+.claude/
+# macOS
+.DS_Store
