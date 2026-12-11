@@ -110,6 +110,12 @@ rEFInd on its boot module. On 2026-12-11, the ready-made image `bootbridge.img` 
 stick, written with `dd` as the install guide says. The boot module holds the same files. See
 [the TS-877 plan](docs/qnap-ts-877/boot-module-plan.md).
 
+## Related projects
+
+- [openmediavault-qnap](https://nader-eloshaiker.github.io/openmediavault-qnap/): an OpenMediaVault plugin for QNAP hardware. Boot Bridge only starts the system.
+  The plugin keeps the hardware working after you replace QTS: fan control, status and disk LEDs, buttons, the
+  front LCD, temperature graphs and alerts.
+
 ## Licence
 
 Boot Bridge is free software under the [GNU General Public License v3.0 or later](LICENSE).

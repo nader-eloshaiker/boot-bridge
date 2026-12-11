@@ -213,6 +213,8 @@ A tool that copies a full ESP also copies its badge file. After such a copy, set
 - **A standby system disk.** A second SATA disk can hold a copy of the system, with its own ESP. rEFInd shows
   both systems. If the main disk is not there, rEFInd starts the first remaining entry. The TS-877 case study
   uses an OpenMediaVault plugin that copies the system disk.
+- **QNAP hardware on OpenMediaVault.** Boot Bridge only starts the system. For the fans, LEDs, buttons and
+  front LCD of the NAS under OpenMediaVault, use the [openmediavault-qnap](https://nader-eloshaiker.github.io/openmediavault-qnap/) plugin.
 - **Text mode.** For a text menu, remove the theme's `include` line from `refind.conf`, and add `textonly`.
 
 ---
