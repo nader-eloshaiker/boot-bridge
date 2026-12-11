@@ -2,10 +2,12 @@
 
 This file records all important changes to the project.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases will use
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases use
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-11
 
 ### Added
 
@@ -40,3 +42,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Rel
   `ASSERT` messages on the screen. Their waits did not wait at all, so the drivers gave the SATA controller no
   time. The build now uses `StallTimerLib`, which waits with `gBS->Stall()` of the firmware. It also turns off the
   `ASSERT` and `DEBUG` output.
+
+[Unreleased]: https://github.com/nader-eloshaiker/boot-bridge/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nader-eloshaiker/boot-bridge/releases/tag/v0.1.0

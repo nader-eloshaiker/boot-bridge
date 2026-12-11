@@ -1,0 +1,11 @@
+# GitHub Pages (Jekyll) settings for the Boot Bridge web site, served from the docs/ folder.
+# SPDX-License-Identifier: GPL-3.0-or-later
+title: Boot Bridge
+description: Boot Linux from the internal SATA disks of a QNAP NAS whose firmware cannot read them.
+url: https://nader-eloshaiker.github.io
+baseurl: /boot-bridge
+plugins:
+  - jekyll-sitemap
+  - jekyll-seo-tag
+exclude:
+  - releasing.md

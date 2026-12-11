@@ -35,7 +35,7 @@ Both photos are from the TS-877. The right photo shows OpenMediaVault (normal ba
 
 ## Get started
 
-1. Download `bootbridge.img` from the Releases page.
+1. Download `bootbridge.img` from the [Releases](https://github.com/nader-eloshaiker/boot-bridge/releases) page.
 2. Write it to a USB stick with balenaEtcher, Raspberry Pi Imager or `dd`.
 3. Start the NAS from the USB stick.
 
@@ -104,10 +104,10 @@ internal disk. To make sure, start the NAS from the Boot Bridge USB stick:
 
 ## Status
 
-Boot Bridge is not yet published. On the TS-877, the method is in use since 2026-12-11: the NAS starts from
-rEFInd on its boot module. Since the evening of 2026-12-11, the boot module holds the files of the ready-made
-image, with the graphical theme. The image itself, written as it is to a USB stick, is not yet tested on
-hardware. See [the TS-877 plan](docs/qnap-ts-877/boot-module-plan.md).
+On the TS-877, the method is in use since 2026-12-11: the NAS starts from
+rEFInd on its boot module. On 2026-12-11, the ready-made image `bootbridge.img` started the TS-877 from a USB
+stick, written with `dd` as the install guide says. The boot module holds the same files. See
+[the TS-877 plan](docs/qnap-ts-877/boot-module-plan.md).
 
 ## Licence
 

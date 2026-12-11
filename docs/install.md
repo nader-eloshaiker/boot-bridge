@@ -24,7 +24,7 @@ You also need a USB stick. The size is not important.
 
 ## Quick start: the ready-made image
 
-1. Download `bootbridge.img` and `bootbridge.img.sha256` from the [Releases](../../../releases) page.
+1. Download `bootbridge.img` and `bootbridge.img.sha256` from the [Releases](https://github.com/nader-eloshaiker/boot-bridge/releases) page.
 2. Check the download:
    - On Linux, run `sha256sum -c bootbridge.img.sha256`.
    - On macOS, run `shasum -a 256 -c bootbridge.img.sha256`.
@@ -116,8 +116,10 @@ rEFInd shows each boot loader that it finds. Thus the menu shows two icons for o
 second icon is `Boot Fallback boot loader from <LABEL>`. Both icons start the same GRUB and the same system, so
 the second icon causes no problem. It only makes the menu longer.
 
-rEFInd removes the fallback copy from the menu by itself only if the two files are identical. On Debian, they
-are frequently different.
+rEFInd removes the fallback copy from the menu by itself if the two files are identical. On the TS-877 with
+OpenMediaVault 8 (Debian 13), they are identical, and each system shows one time. The copies are different, for
+example, when the fallback copy is from an older installation, or when the system uses shim for Secure Boot.
+Do the steps below only if a system shows two times.
 
 ### Remove the second icon
 
@@ -194,7 +196,7 @@ You need Docker on Linux or macOS. On a Mac with Apple silicon, Docker runs the 
 1. Get the source:
 
    ```sh
-   git clone <this repository>
+   git clone https://github.com/nader-eloshaiker/boot-bridge.git
    cd boot-bridge
    ```
 

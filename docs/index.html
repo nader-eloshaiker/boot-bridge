@@ -1,13 +1,20 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Boot Bridge project page. GitHub Pages serves the docs/ folder; install.md renders as install.html there.
-     TODO at release: put the repository URL into the two links marked data-repo. -->
+<!-- Boot Bridge project page. GitHub Pages serves the docs/ folder; install.md renders as install.html there. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boot Bridge: boot Linux from the SATA disks of a QNAP NAS</title>
-<meta name="description" content="Boot Bridge lets x86 QNAP NAS boxes, whose firmware has no SATA driver, boot Linux from their internal SATA disks and M.2 SSDs, with rEFInd and two EDK2 drivers on the QNAP boot module.">
+<meta name="description" content="Boot Bridge lets x86 QNAP NAS boxes, whose firmware has no SATA driver, boot Linux (for example OpenMediaVault) from their internal SATA disks and M.2 SSDs. Write one image to a USB stick: rEFInd and two EDK2 drivers do the rest.">
+<link rel="canonical" href="https://nader-eloshaiker.github.io/boot-bridge/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Boot Bridge: boot Linux from the SATA disks of a QNAP NAS">
+<meta property="og:description" content="A ready-made USB image with rEFInd and EDK2 SATA drivers, for x86 QNAP models whose firmware cannot read their own SATA disks.">
+<meta property="og:url" content="https://nader-eloshaiker.github.io/boot-bridge/">
+<meta property="og:image" content="https://nader-eloshaiker.github.io/boot-bridge/assets/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Google Search Console: the google-site-verification meta tag goes here. -->
 <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
 <style>
   :root {
@@ -68,8 +75,8 @@
       <div class="links">
         <a href="#how">How it works</a>
         <a href="install.html">Install</a>
-        <a href="qnap-ts-877/boot-module-plan.html">Case study</a>
-        <a href="#" data-repo>Source</a>
+        <a href="qnap-ts-877/">Case study</a>
+        <a href="https://github.com/nader-eloshaiker/boot-bridge" data-repo>Source</a>
       </div>
     </nav>
   </div>
@@ -83,7 +90,7 @@
       Bridge puts a small, standard boot manager on the QNAP boot module, so that the NAS can start any system
       installed on those disks.</p>
     <a class="btn primary" href="install.html">Read the install guide</a>
-    <a class="btn ghost" href="#" data-repo>Get the source</a>
+    <a class="btn ghost" href="https://github.com/nader-eloshaiker/boot-bridge" data-repo>Get the source</a>
   </div>
 
   <section id="problem">

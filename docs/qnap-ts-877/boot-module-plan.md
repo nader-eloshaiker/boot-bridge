@@ -392,6 +392,10 @@ Before each change, the standby session got a notice. Before each restart, openm
 8. **Diagnostic boot from stick A** with `log_level 1` in stick A's `local.conf` only. Result: **passed.** The
    standby showed the amber badge, and main the green badge. After the test, the setting was removed, and the
    files of stick A were checked again.
+9. **The release file.** `bootbridge.img`, as it is (no `local.conf` settings), written with `dd` to the spare
+   USB stick, started through the BIOS Boot Override menu. Result: **passed.** The menu showed each system one
+   time: rEFInd hid the fallback copy `\EFI\BOOT\BOOTX64.EFI` by itself, because it is identical to
+   `grubx64.efi`. rEFInd selected main, the system that started last, and main started.
 
 ![The Boot Bridge screen on gears after step 7](../assets/screenshots/refind-bootbridge-ts877.jpg)
 

@@ -14,15 +14,12 @@ does not support it.
 
 | Model | CPU | BIOS | SATA controllers | Disks | OS | Boot device | Result | Date |
 |---|---|---|---|---|---|---|---|---|
-| TS-877 | AMD Ryzen | AMI Aptio `QZ14AR57` (2019-09-12) | AMD 300 Series `1022:43b7` (M.2), AMD FCH `1022:7901`, 3 × ASMedia 106x `1b21:0625` | 2 × M.2 SATA, 2 × 2.5" SSD, 4 × 3.5" HDD | OpenMediaVault 8 (Debian 13) | USB stick, then the boot module | Works. The SATA disks show in about 1 second. The graphical theme works. | 2026-12-11 |
+| TS-877 | AMD Ryzen | AMI Aptio `QZ14AR57` (2019-09-12) | AMD 300 Series `1022:43b7` (M.2), AMD FCH `1022:7901`, 3 × ASMedia 106x `1b21:0625` | 2 × M.2 SATA, 2 × 2.5" SSD, 4 × 3.5" HDD | OpenMediaVault 8 (Debian 13) | `bootbridge.img` on a USB stick; the same files on the boot module | Works. The SATA disks show in about 1 second. The graphical theme and the badges work. | 2026-12-11 |
 
 Details: [the TS-877 case study](qnap-ts-877/README.md).
 
 What the TS-877 test does not cover:
 
-- The ready-made image `bootbridge.img`, written as it is to a USB stick. The TS-877 runs the same files and the
-  same theme, but in its own partition layout (see step 7 of the plan). The image as a whole is tested only in a
-  [virtual machine](vm-test.md).
 - NVMe M.2 SSDs. They need one more driver (`NvmExpressDxe`).
 - The 128 MiB image written directly to the boot module.
 - A start with the main M.2 removed (the standby system starts by itself).
