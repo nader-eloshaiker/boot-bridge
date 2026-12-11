@@ -39,11 +39,12 @@ Both photos are from the TS-877. The right photo shows OpenMediaVault (normal ba
 2. Write it to a USB stick with balenaEtcher, Raspberry Pi Imager or `dd`.
 3. Start the NAS from the USB stick.
 
-The [install guide](docs/install.md) gives the full procedure. It also tells you how to:
+These are the steps of the quick install in the [install guide](docs/install.md). Most people need nothing
+more. The optional parts of the guide tell you how to:
 
 - Change the settings.
+- Put Boot Bridge on the internal boot module, and put QTS back on it later.
 - Build the image yourself with `scripts/build/make-image.sh` (you need only Docker).
-- Put Boot Bridge on the internal boot module.
 
 ## What you need
 

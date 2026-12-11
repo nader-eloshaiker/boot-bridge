@@ -11,7 +11,23 @@ starts the system that you select.
 > has tested them. There is no warranty. A mistake can make your NAS unable to start, and you can lose data.
 > Read each step before you do it. See [Tested models](models.md).
 
-## Before you start
+## Choose your path
+
+**Most people need only the [quick install](#quick-install).** It uses the ready-made image and a USB stick. You
+do not build anything, and nothing on the NAS changes except the BIOS boot order.
+
+| Path | Who it is for | What changes on the NAS |
+|---|---|---|
+| **[Quick install](#quick-install)** (recommended) | Everyone. Start here. | Only the BIOS boot order. Remove the USB stick, and the NAS starts as before. |
+| [Put Boot Bridge on the boot module](#put-boot-bridge-on-the-boot-module) | Optional. Only after the quick install works, if you want no USB stick in the NAS. | The boot module. This replaces QTS. |
+| [Put QTS back on the boot module](#put-qts-back-on-the-boot-module) | Only if you wrote Boot Bridge to the boot module and want QTS again. | The boot module gets its saved QTS image again. |
+| [Build the image yourself](#build-the-image-yourself) | Only to add a driver (for example NVMe), change the theme, or compare a release with the source. | Nothing. You get your own copy of the image, and then do the quick install with it. |
+
+---
+
+## Quick install
+
+### What you need
 
 Your operating system must have:
 
@@ -22,7 +38,7 @@ Your operating system must have:
 
 You also need a USB stick. The size is not important.
 
-## Quick start: the ready-made image
+### Steps
 
 1. Download `bootbridge.img` and `bootbridge.img.sha256` from the [Releases](https://github.com/nader-eloshaiker/boot-bridge/releases) page.
 2. Check the download:
@@ -39,12 +55,11 @@ You also need a USB stick. The size is not important.
    BIOS boot order.
 
 The Boot Bridge screen shows the systems on your disks. After 5 seconds, rEFInd starts the system that you
-started last. To start the same system each time, set `default_selection` (see [Settings](#settings)).
+started last.
 
-Keep the USB stick in the NAS. It is now the boot device. To put Boot Bridge inside the NAS, see
-[Advanced: put Boot Bridge on the boot module](#advanced-put-boot-bridge-on-the-boot-module).
+Keep the USB stick in the NAS. It is now the boot device. **The quick install is complete.**
 
-## If no system shows
+### If no system shows
 
 1. Put the USB stick into a computer.
 2. Open the file `EFI/BOOT/local.conf` in a text editor.
@@ -64,7 +79,13 @@ Use the list to find the cause:
 
 When you are done, remove the `log_level 1` line. Without it, rEFInd never writes to the USB stick.
 
-## Settings
+---
+
+## Adjust the menu (optional)
+
+The quick install works without these changes. Use this part only to change how the menu works or looks.
+
+### Settings
 
 The image has one configuration file for all NAS models, `EFI/BOOT/refind.conf`. Do not change it. Put your own
 settings in `EFI/BOOT/local.conf`. rEFInd reads `local.conf` last, so its settings replace the same settings in
@@ -103,7 +124,7 @@ If the menu text shows a size (for example `from 512 MiB FAT volume`), the ESP h
 Set `default_selection` to the label of the main system's ESP. If the main disk is not there, its menu entry is
 not there either. rEFInd then starts the first entry in the menu, which is the standby.
 
-## One system shows two times
+### One system shows two times
 
 Many Linux systems have two copies of GRUB in their ESP:
 
@@ -121,7 +142,7 @@ OpenMediaVault 8 (Debian 13), they are identical, and each system shows one time
 example, when the fallback copy is from an older installation, or when the system uses shim for Secure Boot.
 Do the steps below only if a system shows two times.
 
-### Remove the second icon
+#### Remove the second icon
 
 1. Find the label of the ESP (see [Find the label of an ESP](#find-the-label-of-an-esp)).
 2. Open `EFI/BOOT/local.conf` on the USB stick.
@@ -146,7 +167,7 @@ Do the steps below only if a system shows two times.
 > **Caution:** Keep the `+` after `dont_scan_files`. Without it, the line replaces rEFInd's own list of files
 > that it does not show (shim, MokManager, memory tests and shells). These files then show as menu entries.
 
-## Mark each system with a badge
+### Mark each system with a badge
 
 The Boot Bridge screen shows a small badge on each system icon. The legend under the logo tells what each badge
 means:
@@ -183,56 +204,30 @@ On a different Linux system, set the badge with `scripts/bootbridge-tag`:
 
 A tool that copies a full ESP also copies its badge file. After such a copy, set the badge on the copy again.
 
-## Build the image yourself
+### More options
 
-Build the image yourself if you want to:
+- **Your own icon for a system.** Put a PNG image of 128 × 128 pixels next to the boot loader of the system. Give
+  it the name of the boot loader, for example `EFI/debian/grubx64.png` next to `grubx64.efi`. The image replaces
+  the rEFInd icon for that menu entry only. Without it, rEFInd selects the icon from the folder name of the boot
+  loader. Thus OpenMediaVault shows the Debian icon.
+- **A standby system disk.** A second SATA disk can hold a copy of the system, with its own ESP. rEFInd shows
+  both systems. If the main disk is not there, rEFInd starts the first remaining entry. The TS-877 case study
+  uses an OpenMediaVault plugin that copies the system disk.
+- **Text mode.** For a text menu, remove the theme's `include` line from `refind.conf`, and add `textonly`.
 
-- Add a driver (for example for NVMe).
-- Change the theme or the settings.
-- Compare a release with the source.
+---
 
-You need Docker on Linux or macOS. On a Mac with Apple silicon, Docker runs the x86-64 build in emulation.
+## Advanced (optional)
 
-1. Get the source:
+> **Note:** Most people do not need this part. The quick install is a complete installation.
 
-   ```sh
-   git clone https://github.com/nader-eloshaiker/boot-bridge.git
-   cd boot-bridge
-   ```
-
-2. To put your own settings into the image, edit `config/local.conf`.
-3. Build the image:
-
-   ```sh
-   scripts/build/make-image.sh
-   ```
-
-The script does these steps:
-
-1. It builds the two SATA drivers (`AtaAtapiPassThruDxe.efi` and `AtaBusDxe.efi`) from the `edk2` source of
-   Debian, in a `debian:trixie` container. This takes 1 to 40 minutes. The drivers stay in
-   `scripts/build/out/`, and the next build uses them again. To build them again, delete them.
-2. It gets rEFInd from the `refind` package of Debian. It unpacks the package, but does not install it.
-3. It makes `scripts/build/out/bootbridge.img` (128 MiB). It also writes `bootbridge.img.sha256`, and
-   `IMAGE-INFO.txt` with the versions and a checksum for each file. Use these checksums to compare your build
-   with a release, file by file.
-
-To see the boot menu before you write the image to a USB stick, run `scripts/build/test-image-qemu.sh`. See
-[Test the image in a virtual machine](vm-test.md).
-
-The build uses `StallTimerLib` in place of the empty timer library of EDK2. Without it, the drivers show ASSERT
-messages and the start is slow. See [the TS-877 test log](qnap-ts-877/test-log-2026-12.md), test 6.
-
-For NVMe M.2 SSDs, add the `NvmExpressDxe` driver of EDK2 to `edk2-build.sh`. Then copy it to `drivers_x64` in
-`make-image.sh`. This is not tested.
-
-## Advanced: put Boot Bridge on the boot module
+### Put Boot Bridge on the boot module
 
 The NAS has a small internal USB disk, the boot module. It holds the boot files of QTS. You can write the Boot
-Bridge image to the boot module. Then no USB stick is necessary. Do this only after the USB stick works.
+Bridge image to the boot module. Then no USB stick is necessary. Do this only after the quick install works.
 
 > **Caution:** This procedure replaces QTS on the boot module. Save the boot module first. The saved image is
-> the only way back to QTS.
+> the only way back to QTS (see [Put QTS back on the boot module](#put-qts-back-on-the-boot-module)).
 
 > **Note:** On the TS-877, a full-size image was written to the boot module. Nobody has written the 128 MiB image
 > directly to a boot module yet.
@@ -275,27 +270,102 @@ stick.
 The firmware can add entries again for USB sticks that are in the NAS. These entries cause no problem when they
 come after the Boot Bridge entry.
 
-### Put QTS back
+To make a change later, change the USB stick first, and start from it. Then write the new image to the boot
+module with `module-image.sh`.
 
-> **Caution:** QTS sees disks with other file systems (for example ZFS or ext4 from Linux) as empty disks.
-> Before QTS starts, remove the disks with data that you want to keep.
+### Put QTS back on the boot module
 
-1. Run `bash module-image.sh`, and select choice 2.
-2. Select the saved QTS image, and type `WRITE`.
-3. Restart the NAS.
+Use this procedure to make the NAS a QTS NAS again. It writes the saved QTS image back to the boot module. You
+need the image that you saved in step 2 of [Put Boot Bridge on the boot module](#put-boot-bridge-on-the-boot-module).
+If you used only the quick install, you do not need this procedure: remove the USB stick, and QTS starts.
 
-## Options
+> **Warning:** QTS sees disks with other file systems (for example ZFS or ext4 from Linux) as empty disks. It can
+> offer to initialize them. Before QTS starts, remove the disks with data that you want to keep.
 
-- **Your own icon for a system.** Put a PNG image of 128 × 128 pixels next to the boot loader of the system. Give
-  it the name of the boot loader, for example `EFI/debian/grubx64.png` next to `grubx64.efi`. The image replaces
-  the rEFInd icon for that menu entry only. Without it, rEFInd selects the icon from the folder name of the boot
-  loader. Thus OpenMediaVault shows the Debian icon.
-- **A standby system disk.** A second SATA disk can hold a copy of the system, with its own ESP. rEFInd shows
-  both systems. If the main disk is not there, rEFInd starts the first remaining entry. The TS-877 case study
-  uses an OpenMediaVault plugin that copies the system disk.
-- **Text mode.** For a text menu, remove the theme's `include` line from `refind.conf`, and add `textonly`.
-- **Later changes.** Change the USB stick first, and start from it. Then write the new image to the boot module
-  with `module-image.sh`.
+Do these steps as root on the NAS, in the system that Boot Bridge starts:
+
+1. Put `module-image.sh`, the saved QTS image and its `.sha256` file in one folder on a data disk. Use the same
+   folder as before, for example `/root/bootbridge`.
+2. Run `bash module-image.sh`, and select choice 4. Make sure that the QTS image shows `OK`.
+
+> **Caution:** The next step writes to the boot module and replaces Boot Bridge.
+
+3. Select choice 2, select the QTS image, and type `WRITE`. The script writes the image, reads the boot module
+   again, and compares it with the image.
+4. Delete the firmware entry of Boot Bridge on the boot module, with `efibootmgr -B -b <number>`. It points to
+   the Boot Bridge image, which is no longer there.
+5. Shut down the NAS.
+6. Remove the Boot Bridge USB stick, and the data disks that you want to keep.
+7. Start the NAS, and open the BIOS.
+8. Enable the legacy (non-UEFI) entry of the boot module, and make it the first entry in the boot order. QTS
+   starts only from this entry.
+9. Save the settings, and restart. QTS starts.
+
+If you have no saved image of your boot module, use QNAP's "NAS Recovery Guide for x86-based NAS". It writes a
+new QTS image to the boot module.
+
+#### Example: the TS-877
+
+On the TS-877, the parts of this procedure look like this:
+
+| Item | On the TS-877 |
+|---|---|
+| Boot module in `lsblk` | Model `USB DISK MODULE`, 3.8 GB. |
+| Saved QTS image | `qts-dom-2026-12-03.img`, 3.8 GB, the full boot module, saved before any change. |
+| Boot Bridge on the boot module | Written with `module-image.sh`, choice 2. The read-back check was OK. |
+| Firmware entry of Boot Bridge | A UEFI entry for the boot module, first in the boot order. Delete it in step 4. |
+| BIOS (AMI Aptio) | **Boot** page, **Boot Option #1**. QTS starts from the legacy entry `USB DISK MODULE PMAP`, the entry without `UEFI:` in its name. |
+
+> **Note:** On the TS-877, QTS started from this legacy entry while the original QTS was on the boot module. The write
+> of the QTS image back to the boot module is the same operation as the write of Boot Bridge, with a different
+> image. Nobody has done the full procedure above on the TS-877 yet.
+
+### Build the image yourself
+
+Build the image yourself only if you want to:
+
+- Add a driver (for example for NVMe).
+- Change the theme or the settings.
+- Compare a release with the source.
+
+You need Docker on Linux or macOS. On a Mac with Apple silicon, Docker runs the x86-64 build in emulation.
+
+1. Get the source:
+
+   ```sh
+   git clone https://github.com/nader-eloshaiker/boot-bridge.git
+   cd boot-bridge
+   ```
+
+2. To put your own settings into the image, edit `config/local.conf`.
+3. Build the image:
+
+   ```sh
+   scripts/build/make-image.sh
+   ```
+
+4. Do the [quick install](#quick-install) with your image, from step 3.
+
+The script does these steps:
+
+1. It builds the two SATA drivers (`AtaAtapiPassThruDxe.efi` and `AtaBusDxe.efi`) from the `edk2` source of
+   Debian, in a `debian:trixie` container. This takes 1 to 40 minutes. The drivers stay in
+   `scripts/build/out/`, and the next build uses them again. To build them again, delete them.
+2. It gets rEFInd from the `refind` package of Debian. It unpacks the package, but does not install it.
+3. It makes `scripts/build/out/bootbridge.img` (128 MiB). It also writes `bootbridge.img.sha256`, and
+   `IMAGE-INFO.txt` with the versions and a checksum for each file. Use these checksums to compare your build
+   with a release, file by file.
+
+To see the boot menu before you write the image to a USB stick, run `scripts/build/test-image-qemu.sh`. See
+[Test the image in a virtual machine](vm-test.md).
+
+The build uses `StallTimerLib` in place of the empty timer library of EDK2. Without it, the drivers show ASSERT
+messages and the start is slow. See [the TS-877 test log](qnap-ts-877/test-log-2026-12.md), test 6.
+
+For NVMe M.2 SSDs, add the `NvmExpressDxe` driver of EDK2 to `edk2-build.sh`. Then copy it to `drivers_x64` in
+`make-image.sh`. This is not tested.
+
+---
 
 ## Trademarks
 

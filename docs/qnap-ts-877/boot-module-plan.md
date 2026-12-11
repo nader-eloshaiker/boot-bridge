@@ -408,8 +408,9 @@ Before each change, the standby session got a notice. Before each restart, openm
 | Volumes found | Menu on the screen, one `grubx64.efi` entry on each ESP | Less than 1 s |
 | Menu | Start of GRUB (menu timeout) | 5 s |
 
-rEFInd needs about 2 seconds before its menu shows. The other waits are the GRUB menu (5 seconds) and the
-firmware. systemd-analyze gives 44 to 74 seconds for the firmware (49 seconds before Boot Bridge, in test 5). The
+rEFInd needs about 2 seconds before its menu shows. The other waits are the GRUB menu and the firmware. On
+2026-12-11, the GRUB menu wait went from 5 to 3 seconds (`GRUB_TIMEOUT=3` in `/etc/default/grub`, then
+`update-grub`). The standby copy takes the same setting. systemd-analyze gives 44 to 74 seconds for the firmware (49 seconds before Boot Bridge, in test 5). The
 firmware takes longer after a USB change, because it adds new boot entries for the USB sticks. With CSM on, it
 also adds legacy entries for each USB stick.
 
