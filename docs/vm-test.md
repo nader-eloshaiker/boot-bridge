@@ -50,6 +50,7 @@ Set these environment variables before the command:
 | `SHOTS="12 21 30"` | The times of the screenshots, in seconds after the start. On a slow computer, use later times. |
 | `LOCAL=FILE` | Add the lines of `FILE` to `local.conf`. Use it to test your own settings. |
 | `CONF=FILE` | Use `FILE` in place of `refind.conf`. |
+| `NVME=1` | Put the standby disk on an NVMe controller behind a PCIe switch, as on a QNAP QM2 card. The virtual firmware has its own NVMe driver. Thus this shows that the image works with an NVMe disk, not that the NVMe driver of the image works. |
 
 Example: test a different default system.
 

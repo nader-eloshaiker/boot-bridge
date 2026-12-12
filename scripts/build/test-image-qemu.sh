@@ -17,6 +17,9 @@
 #   SHOTS="12 21 30"   the times of the screenshots, in seconds after the start
 #   LOCAL=FILE         add the lines of FILE to local.conf (after "timeout 0")
 #   CONF=FILE          use FILE in place of refind.conf
+#   NVME=1             put the standby disk on an NVMe controller behind a PCIe switch (as on a QNAP QM2 card),
+#                      not on the AHCI controller. OVMF has its own NVMe driver, so this shows that the image
+#                      works with an NVMe disk, not that the image's NVMe driver works.
 set -euo pipefail
 BUILD=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$BUILD/../.." && pwd)
@@ -31,7 +34,7 @@ EXTRA=()
 [ -n "${CONF:-}" ] && EXTRA+=(-v "$(cd "$(dirname "$CONF")" && pwd)/$(basename "$CONF")":/in/refind.conf:ro)
 
 echo "== starting the virtual machine (about 1 minute, plus the package download)"
-docker run --rm -e SHOTS="${SHOTS:-12 21 30}" \
+docker run --rm -e SHOTS="${SHOTS:-12 21 30}" -e NVME="${NVME:-}" \
     -v "$IMG":/in/bootbridge.img:ro -v "$REPO/config/theme/bootbridge/badges":/in/badges:ro -v "$OUT":/out \
     ${EXTRA[@]+"${EXTRA[@]}"} debian:trixie bash -euo pipefail -c '
 apt-get update -qq
@@ -61,12 +64,16 @@ mkdisk main.img OMV_EFI
 mkdisk standby.img STANDBY_EFI /in/badges/standby.png
 
 cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+STANDBY=(-drive id=s,file=standby.img,format=raw,if=none -device ide-hd,drive=s,bus=ahci.1)
+[ "$NVME" = 1 ] && STANDBY=(-device pcie-root-port,id=rp1,chassis=1 -device x3130-upstream,id=up1,bus=rp1
+    -device xio3130-downstream,id=dn1,bus=up1,chassis=2 -drive id=s,file=standby.img,format=raw,if=none
+    -device nvme,drive=s,serial=bbnvme1,bus=dn1)
 qemu-system-x86_64 -machine q35 -m 1024 -display none -vga std \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file=vars.fd \
     -device ich9-ahci,id=ahci \
     -drive id=m,file=main.img,format=raw,if=none -device ide-hd,drive=m,bus=ahci.0 \
-    -drive id=s,file=standby.img,format=raw,if=none -device ide-hd,drive=s,bus=ahci.1 \
+    "${STANDBY[@]}" \
     -device qemu-xhci -drive id=u,file=stick.img,format=raw,if=none -device usb-storage,drive=u,bootindex=0 \
     -monitor unix:mon,server,nowait &
 QEMU=$!

@@ -7,8 +7,9 @@
 #   scripts/build/make-image.sh
 #
 # The script does these steps:
-# 1. It builds the two SATA drivers with edk2-build.sh. If out/AtaAtapiPassThruDxe.efi and out/AtaBusDxe.efi
-#    are there, it uses them again. To build them again, delete them.
+# 1. It builds the disk drivers with edk2-build.sh: two SATA drivers and one NVMe driver. If out/ already has
+#    AtaAtapiPassThruDxe.efi, AtaBusDxe.efi and NvmExpressDxe.efi, it uses them again. To build them again,
+#    delete them.
 # 2. It gets rEFInd from the refind package of Debian. It unpacks the package, but does not install it.
 # 3. It makes a 128 MiB image with one FAT32 partition (label BOOTBRIDGE). The partition holds rEFInd at the
 #    removable-media path \EFI\BOOT\BOOTX64.EFI, the drivers, the theme, refind.conf and local.conf.
@@ -24,8 +25,8 @@ command -v docker >/dev/null || { echo "Install Docker first: https://docs.docke
 # The drivers and rEFInd are x86-64 UEFI programs. Use an x86-64 container (Apple silicon emulates it).
 RUN=(docker run --rm --platform linux/amd64)
 
-if [ ! -f "$OUT/AtaAtapiPassThruDxe.efi" ] || [ ! -f "$OUT/AtaBusDxe.efi" ]; then
-    echo "== building the SATA drivers (1 to 40 minutes)"
+if [ ! -f "$OUT/AtaAtapiPassThruDxe.efi" ] || [ ! -f "$OUT/AtaBusDxe.efi" ] || [ ! -f "$OUT/NvmExpressDxe.efi" ]; then
+    echo "== building the disk drivers (1 to 40 minutes)"
     "${RUN[@]}" -v "$BUILD":/work "$IMAGE" bash /work/edk2-build.sh > "$OUT/edk2-build.log" 2>&1 ||
         { tail -30 "$OUT/edk2-build.log"; echo "The driver build failed. See $OUT/edk2-build.log."; exit 1; }
     echo "   done: $OUT/edk2-build.log"
@@ -45,7 +46,7 @@ T=/repo/config/theme/bootbridge
 mkdir -p f/EFI/BOOT/drivers_x64 f/EFI/BOOT/themes/bootbridge f/EFI/BOOT/licences
 cp "$R/refind_x64.efi" f/EFI/BOOT/BOOTX64.EFI
 cp -r "$R/icons" f/EFI/BOOT/
-cp /out/AtaAtapiPassThruDxe.efi /out/AtaBusDxe.efi f/EFI/BOOT/drivers_x64/
+cp /out/AtaAtapiPassThruDxe.efi /out/AtaBusDxe.efi /out/NvmExpressDxe.efi f/EFI/BOOT/drivers_x64/
 cp /repo/config/refind.conf /repo/config/local.conf f/EFI/BOOT/
 cp -r "$T/theme.conf" "$T/banner.png" "$T/selection_big.png" "$T/selection_small.png" "$T/icons" "$T/badges" \
     f/EFI/BOOT/themes/bootbridge/
@@ -57,7 +58,8 @@ EV=$(grep -m1 "^== source:" /out/edk2-build.log 2>/dev/null | cut -d" " -f3 || t
 {
   echo "Boot Bridge boot image"
   echo "rEFInd: Debian refind $RV (GPL-3.0; source: https://sourceforge.net/projects/refind/)"
-  echo "SATA drivers: EDK2 AtaAtapiPassThruDxe and AtaBusDxe${EV:+ from Debian $EV} with StallTimerLib"
+  echo "Disk drivers: EDK2 AtaAtapiPassThruDxe and AtaBusDxe (SATA, with StallTimerLib), NvmExpressDxe (NVMe)"
+  echo "  ${EV:+from Debian $EV }"
   echo "  (BSD-2-Clause-Patent; source: https://github.com/tianocore/edk2 and Boot Bridge scripts/build/)"
   echo "Theme and config: Boot Bridge (GPL-3.0-or-later)"
   echo

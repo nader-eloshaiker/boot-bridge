@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs INSIDE a throwaway debian:trixie container, with this folder (edk2-build.sh + StallTimerLib/) mounted at
-# /work. Builds EDK2's AHCI (SATA) UEFI drivers from Debian's edk2 source: AtaAtapiPassThruDxe (talks to the
-# AHCI controller) and AtaBusDxe (disk BlockIo). Output: /work/out/*.efi, SHA256SUMS, build-info.txt.
+# /work. Builds EDK2's disk UEFI drivers from Debian's edk2 source: AtaAtapiPassThruDxe (talks to the AHCI (SATA)
+# controller), AtaBusDxe (SATA disk BlockIo) and NvmExpressDxe (NVMe controller and disks).
+# Output: /work/out/*.efi, SHA256SUMS, build-info.txt.
 #
 #   docker run --rm --platform linux/amd64 -v "$PWD":/work debian:trixie bash /work/edk2-build.sh
 #   (or let make-image.sh run it; --platform matters on Apple silicon: the drivers are x86-64)
@@ -12,6 +13,7 @@
 # Version 2 gives both drivers:
 #   - TimerLib = StallTimerLib (MicroSecondDelay -> the firmware's Stall()), from /work/StallTimerLib
 #   - PcdDebugPropertyMask = 0: no ASSERT or DEBUG output on the screen
+# Version 3 (2026-12-11): also NvmExpressDxe, with the same two overrides.
 set -eo pipefail
 echo "== container start $(date)"
 sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
@@ -34,14 +36,18 @@ echo "== toolchain tag: $TC"
 cp -r /work/StallTimerLib MdeModulePkg/Library/StallTimerLib
 DSC=MdeModulePkg/MdeModulePkg.dsc
 echo "== DSC defaults:"; grep -nE '^\s*(TimerLib|DebugLib)\|' "$DSC" || true
-echo "== TimerLib calls in the ATA drivers:"
-grep -rhoE '\b(MicroSecondDelay|NanoSecondDelay|GetPerformanceCounter(Properties)?|GetTimeInNanoSecond)\b' \
-  MdeModulePkg/Bus/Ata | sort | uniq -c
-python3 - "$DSC" <<'EOF'
+MODS="MdeModulePkg/Bus/Ata/AtaAtapiPassThru/AtaAtapiPassThru.inf MdeModulePkg/Bus/Ata/AtaBusDxe/AtaBusDxe.inf
+  MdeModulePkg/Bus/Pci/NvmExpressDxe/NvmExpressDxe.inf"
+for d in MdeModulePkg/Bus/Ata MdeModulePkg/Bus/Pci/NvmExpressDxe; do
+  echo "== TimerLib calls in $d:"
+  grep -rhoE '\b(MicroSecondDelay|NanoSecondDelay|GetPerformanceCounter(Properties)?|GetTimeInNanoSecond)\b' \
+    "$d" | sort | uniq -c || echo "      (none)"
+done
+python3 - "$DSC" $MODS <<'EOF'
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
-for m in ['MdeModulePkg/Bus/Ata/AtaAtapiPassThru/AtaAtapiPassThru.inf', 'MdeModulePkg/Bus/Ata/AtaBusDxe/AtaBusDxe.inf']:
+for m in sys.argv[2:]:
     pat = re.compile(r'^([ \t]*)' + re.escape(m) + r'[ \t]*$', re.M)
     n = len(pat.findall(s))
     if n != 1:
@@ -54,19 +60,20 @@ for m in ['MdeModulePkg/Bus/Ata/AtaAtapiPassThru/AtaAtapiPassThru.inf', 'MdeModu
         f'{mo.group(1)}    gEfiMdePkgTokenSpaceGuid.PcdDebugPropertyMask|0x00\n'
         f'{mo.group(1)}}}'), s)
 open(p, 'w').write(s)
-print('DSC: overrides added for both drivers')
+print(f'DSC: overrides added for {len(sys.argv) - 2} drivers')
 EOF
-grep -nA5 -E 'Ata(AtapiPassThru|BusDxe)\.inf \{' "$DSC"
+grep -nA5 -E '(AtaAtapiPassThru|AtaBusDxe|NvmExpressDxe)\.inf \{' "$DSC"
 
-for m in MdeModulePkg/Bus/Ata/AtaAtapiPassThru/AtaAtapiPassThru.inf MdeModulePkg/Bus/Ata/AtaBusDxe/AtaBusDxe.inf; do
+for m in $MODS; do
   build -q -a X64 -t "$TC" -b RELEASE -p "$DSC" -m "$m" -n "$(nproc)"
 done
 mkdir -p /work/out
-find Build -path '*X64*' \( -name 'AtaAtapiPassThruDxe.efi' -o -name 'AtaBusDxe.efi' \) -exec cp -v {} /work/out/ \;
+find Build -path '*X64*' \( -name 'AtaAtapiPassThruDxe.efi' -o -name 'AtaBusDxe.efi' -o -name 'NvmExpressDxe.efi' \) \
+  -exec cp -v {} /work/out/ \;
 
 # checks: each driver links StallTimerLib and not the null TimerLib (from its generated Makefile)
-for d in AtaAtapiPassThru AtaBusDxe; do
-  mk=$(find Build -path "*X64/MdeModulePkg/Bus/Ata/$d/*" \( -name GNUmakefile -o -name Makefile \) | head -1)
+for d in Ata/AtaAtapiPassThru Ata/AtaBusDxe Pci/NvmExpressDxe; do
+  mk=$(find Build -path "*X64/MdeModulePkg/Bus/$d/*" \( -name GNUmakefile -o -name Makefile \) | head -1)
   [ -n "$mk" ] || { echo "no makefile for $d"; exit 1; }
   printf '%s: StallTimerLib=%s BaseTimerLibNullTemplate=%s\n' "$d" \
     "$(grep -c StallTimerLib "$mk" || true)" "$(grep -c BaseTimerLibNullTemplate "$mk" || true)"
