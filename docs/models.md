@@ -14,7 +14,7 @@ does not support it.
 
 | Model | CPU | BIOS | SATA controllers | Disks | OS | Boot device | Result | Date |
 |---|---|---|---|---|---|---|---|---|
-| TS-877 | AMD Ryzen | AMI Aptio `QZ14AR57` (2019-09-12) | AMD 300 Series `1022:43b7` (M.2), AMD FCH `1022:7901`, 3 × ASMedia 106x `1b21:0625` | 2 × M.2 SATA, 2 × 2.5" SSD, 4 × 3.5" HDD | OpenMediaVault 8 (Debian 13) | `bootbridge.img` on a USB stick; the same files on the boot module | Works. The SATA disks show in about 1 second. The graphical theme and the badges work. | 2026-12-11 |
+| TS-877 | AMD Ryzen | AMI Aptio `QZ14AR57` (2019-09-12) | AMD 300 Series `1022:43b7` (M.2), AMD FCH `1022:7901`, 3 × ASMedia 106x `1b21:0625` | 2 × M.2 SATA, 2 × 2.5" SSD, 4 × 3.5" HDD | OpenMediaVault 8 (Debian 13) | `bootbridge.img` on two USB sticks (since 2026-12-12); before, the same files on the boot module | Works. The SATA disks show in about 1 second. The graphical theme and the badges work. From the boot module, a start from power-off was about 60 seconds slower. | 2026-12-12 |
 
 Details: [the TS-877 case study](qnap-ts-877/README.md).
 
@@ -23,6 +23,8 @@ What the TS-877 test does not cover:
 - NVMe M.2 SSDs. They need one more driver (`NvmExpressDxe`).
 - The 128 MiB image written directly to the boot module.
 - A start with the main M.2 removed (the standby system starts by itself).
+- The cause of the slow start from power-off with the boot module: the QNAP firmware or the old boot module.
+  See test 7 of [the TS-877 test log](qnap-ts-877/test-log-2026-12.md).
 
 ## Probably works, not tested
 

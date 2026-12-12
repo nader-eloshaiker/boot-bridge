@@ -5,8 +5,11 @@
 > your own NAS, use the [install guide](../install.md).
 
 Status: **approved by the owner on 2026-12-10; steps 0–3 done; step 4 parts 1–3 done, part 4 (M.2 out) open;
-step 5 done (CSM still on); step 6 open; step 7 done.** Since 2026-12-11, gears boots from rEFInd on its boot
-module. Since the evening of 2026-12-11, the boot module holds the generic Boot Bridge image (step 7). For how
+step 5 done (CSM still on); step 6 open; step 7 done; step 8 done.** From 2026-12-11 to 2026-12-12, gears booted
+from rEFInd on its boot module. Since the evening of 2026-12-11, that was the generic Boot Bridge image (step 7).
+**Since 2026-12-12, gears starts from two USB sticks with Boot Bridge, and the boot module holds QTS again (step
+8).** The reason: a start from power-off was about 60 seconds slower from the boot module (test 7 of the test
+log). For how
 gears booted before this plan, see `docs/qnap-ts-877/current-boot-usb-stick.md`. For test details, see
 `docs/qnap-ts-877/test-log-2026-12.md`.
 
@@ -414,10 +417,58 @@ rEFInd needs about 2 seconds before its menu shows. The other waits are the GRUB
 firmware takes longer after a USB change, because it adds new boot entries for the USB sticks. With CSM on, it
 also adds legacy entries for each USB stick.
 
+### 8. Back to two USB sticks (2026-12-12) — the owner's explicit OK
+
+A start from power-off took 1 minute 42 seconds to the rEFInd screen when the firmware booted from the boot
+module. Restarts and starts from a USB stick were about 60 seconds faster (test 7 of the
+[test log](test-log-2026-12.md)). The owner chose: Boot Bridge only on USB sticks, and QTS back on the boot
+module. Before each change, the standby session got a notice. Before each restart, openmediavault-qnap gave an
+OK.
+
+1. **Boot order:** stick A first, then the module entry (for the time of the change), then the EFI Shell.
+   `efibootmgr` could not activate the EFI Shell entry ("Boot entry not found"). The owner activated it later in
+   the BIOS.
+2. **Stick B** becomes a copy of stick A. A new partition table with a **new random MBR disk ID**, `REFIND_B`
+   (FAT32, 512 MiB) with the same files as `REFIND_A`, and `MODULE_IMG2` (exFAT) with the module images and the
+   menu script. Each file was compared with stick A. A new firmware entry "rEFInd stick B", second in BootOrder.
+   The disk ID must be different from stick A, because the firmware entry finds the stick by its disk ID.
+3. **Test boot from stick B** (BootNext, restart). Result: **passed.** Firmware 53.8 s, OMV main, `qnapd`
+   active. After the test, the firmware had changed the boot order by itself: it added a legacy entry for stick
+   B, removed another legacy entry, and moved the EFI Shell to the end.
+4. **QTS back on the boot module** with `module-image.sh` from stick A's `MODULE_IMG` (choice 2, the QTS image
+   of 2026-12-03, `WRITE`). The write took 165 s. The read-back check matched. The firmware entry of rEFInd on
+   the module was deleted.
+5. **BIOS, Boot page** (the owner): Boot Option #1 stick A, #2 stick B, #3 the EFI Shell. The legacy entry of
+   the module (`USB DISK MODULE PMAP`, which starts QTS) and the legacy entries of the sticks are disabled.
+6. **Start from power-off.** Result: **passed, and fast** (the owner's stopwatch). gears started from stick A.
+7. **rEFInd menu timeout** 3 seconds on both sticks (`timeout 3` in `local.conf`).
+8. **Boot check:** `scripts/bootbridge-check/` installed on gears. 2 minutes after each start, it tells in the
+   log and at login if gears did not start from stick A, if the sticks are no longer first in the boot order, or
+   if the QTS entry is active. Email notifications of OMV are off on gears, so it sends no mail yet.
+
+The boot now works like this:
+
+```
+firmware #1 ─► stick A: rEFInd ─► loads AtaAtapiPassThruDxe, AtaBusDxe
+                                ─► menu: main (ESP "OMV_EFI", default) │ standby (ESP "STANDBY_EFI")
+                                ─► GRUB on that M.2's ESP ─► kernel + initrd from that M.2's /boot
+firmware #2 ─► stick B: the same files (backup)
+firmware #3 ─► EFI Shell (stops here if both sticks fail; never QTS)
+boot module: QTS, its legacy entry disabled
+```
+
+The standby plugin does not manage the sticks. It does not read or write firmware boot entries
+(`NVRAM="no"`). Keep the sticks out of `/etc/fstab`, and do not put Boot Bridge files on `STANDBY_EFI`: each
+copy replaces that ESP with the files of `OMV_EFI`.
+
 ## Rules for later
 
-- Never mount the boot module in OMV, and keep it out of `fstab`.
-- To change the module (new rEFInd, new drivers):
+- Never mount the boot module or the sticks in OMV, and keep them out of `fstab`.
+- **To change Boot Bridge (since step 8):** change stick A first, and boot from it. Then copy the changed files
+  to stick B, compare them, and boot from stick B one time. Keep both sticks the same.
+- **After each USB change** (a stick or USB disk added, removed or written), check the boot order in the BIOS
+  or with `bootbridge-check`. The firmware changes the order by itself after a USB change.
+- To put rEFInd on the module again (as in steps 5 and 7), not needed since step 8:
   1. Change stick A's `REFIND_A` first, and boot from it.
   2. Build a new rEFInd module image.
   3. Put it on `MODULE_IMG`.
@@ -426,8 +477,10 @@ also adds legacy entries for each USB stick.
   6. Check the firmware boot entry of the module. It points to the MBR disk signature of the module. To keep the
      entry valid, give the new image the disk signature of the old image (`label-id` in `sfdisk`). If the
      signature changes, make a new boot entry for the module, and put it first in BootOrder.
-- To go back to QTS (or to rEFInd): mount stick A's `MODULE_IMG` and run `bash module-image.sh`. Its
+- The module holds QTS. To start QTS, the NAS must not have data disks that you want to keep (QTS sees them as
+  empty). Then enable the legacy entry `USB DISK MODULE PMAP` in the BIOS, and put it first.
+- To write a module image again: mount stick A's `MODULE_IMG` read-only, and run `bash module-image.sh`. Its
   `README.txt` tells you which BIOS entry to pick after that.
 - After any test boot of the standby: Resume, then Clone now.
 - To install another OS: start its installer in UEFI mode, and install onto an M.2. rEFInd finds any boot
-  loader on an ESP. After the install, check that the module is still Boot Option #1.
+  loader on an ESP. After the install, check that stick A is still Boot Option #1.

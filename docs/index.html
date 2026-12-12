@@ -87,8 +87,8 @@
     <img class="banner" src="assets/banner.svg" alt="Boot Bridge logo: a suspension bridge with a power symbol">
     <h1>Boot Linux from the SATA disks of a QNAP NAS</h1>
     <p class="lead">Many x86 QNAP models have firmware that cannot see their own SATA disks and M.2 slots. Boot
-      Bridge puts a small, standard boot manager on the QNAP boot module, so that the NAS can start any system
-      installed on those disks.</p>
+      Bridge is a small, standard boot manager on a USB stick, so that the NAS can start any system installed on
+      those disks.</p>
     <a class="btn primary" href="install.html#quick-install">Quick install</a>
     <a class="btn ghost" href="https://github.com/nader-eloshaiker/boot-bridge" data-repo>Get the source</a>
   </div>
@@ -111,13 +111,13 @@
       <div class="steps">
         <div class="step"><div class="n">1 · FIRMWARE</div><h3>USB stick</h3>
           <p>The firmware starts <a href="https://www.rodsbooks.com/refind/">rEFInd</a> from the Boot Bridge USB
-            stick, or from the QNAP boot module, which it can read like any USB stick.</p></div>
+            stick. A second stick takes over if the first one fails.</p></div>
         <div class="step"><div class="n">2 · THE BRIDGE</div><h3>SATA drivers</h3>
           <p>rEFInd loads two <a href="https://github.com/tianocore/edk2">EDK2</a> UEFI drivers. Within about a
             second, every SATA disk and M.2 SSD is visible.</p></div>
         <div class="step"><div class="n">3 · YOUR SYSTEM</div><h3>Normal boot</h3>
           <p>rEFInd starts the boot loader on the disk itself. Kernel and GRUB updates go to that disk, never to
-            the module.</p></div>
+            the stick.</p></div>
       </div>
     </div>
   </section>
@@ -139,10 +139,11 @@
     <div class="wrap">
       <h2>What you need</h2>
       <ul class="check">
-        <li>An x86-64 QNAP whose UEFI firmware boots from USB. The boot module counts as USB.</li>
-        <li>SATA controllers in AHCI mode. NVMe needs a different EDK2 driver and is not tested.</li>
+        <li>An x86-64 QNAP whose UEFI firmware boots from USB.</li>
+        <li>SATA controllers in AHCI mode. NVMe needs one more EDK2 driver: it is in the build from source, but not tested yet.</li>
         <li>Secure Boot off, or rEFInd and the drivers signed with your own keys.</li>
-        <li>A USB stick. For the internal boot module instead, an image of it first, so that you can put QTS back.</li>
+        <li>A USB stick, or two for a backup. The internal QNAP boot module also works, but on the TS-877 it made a
+          cold start about a minute slower, so the sticks are the better choice.</li>
         <li>Nothing else: the image is ready to write. To build it yourself, Docker on any machine.</li>
       </ul>
       <p class="note"><strong>Tested on one model only:</strong> a QNAP TS-877 (AMD Ryzen, AMI Aptio firmware)

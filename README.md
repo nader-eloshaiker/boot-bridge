@@ -43,6 +43,8 @@ These are the steps of the quick install in the [install guide](docs/install.md)
 more. The optional parts of the guide tell you how to:
 
 - Change the settings.
+- Keep the NAS starting: a second USB stick, a safe boot order, and a warning after a wrong start
+  (`scripts/bootbridge-check/`).
 - Put Boot Bridge on the internal boot module, and put QTS back on it later.
 - Build the image yourself with `scripts/build/make-image.sh` (you need only Docker).
 
@@ -53,8 +55,8 @@ more. The optional parts of the guide tell you how to:
 - **Secure Boot off**. As an alternative, sign rEFInd and the drivers with your own keys.
 - A USB stick. To use the internal boot module, save an image of it first, so that you can put QTS back.
 
-**NVMe** M.2 SSDs need the `NvmExpressDxe` driver of EDK2. The method is the same, but the build needs one more
-driver. This is not tested.
+**NVMe** M.2 SSDs need the `NvmExpressDxe` driver of EDK2. Release 0.1.0 does not have it. An image that you
+build from the current source has it. Nobody has tested it on a NAS yet.
 
 ## Does your NAS have the problem?
 
@@ -81,6 +83,7 @@ internal disk. To make sure, start the NAS from the Boot Bridge USB stick:
 | `scripts/build/edk2-build.sh` | Builds `AtaAtapiPassThruDxe.efi` and `AtaBusDxe.efi` from the edk2 source of Debian, in a `debian:trixie` container |
 | `scripts/build/StallTimerLib/` | A small EDK2 library that the build needs (BSD-2-Clause-Patent). See the TS-877 test log, test 6. |
 | `scripts/bootbridge-tag` | Marks a system as normal, standby or backup on the boot screen |
+| `scripts/bootbridge-check/` | A check for Linux: after each start, it tells you if the NAS started from the backup stick or if the firmware changed the boot order |
 | `scripts/module-image/` | `module-image.sh`: a menu script that shows, saves or writes an image of the full boot module, and then reads it back to check it |
 | `docs/qnap-ts-877/` | The TS-877 case study: the tests, the plan, and how the NAS started before. Start with its `README.md`. |
 | `scripts/tests/`, `scripts/migrate/` | The TS-877 test and migration scripts. The `README.md` in each folder tells which test or plan step each script belongs to. |
@@ -105,10 +108,10 @@ internal disk. To make sure, start the NAS from the Boot Bridge USB stick:
 
 ## Status
 
-On the TS-877, the method is in use since 2026-12-11: the NAS starts from
-rEFInd on its boot module. On 2026-12-11, the ready-made image `bootbridge.img` started the TS-877 from a USB
-stick, written with `dd` as the install guide says. The boot module holds the same files. See
-[the TS-877 plan](docs/qnap-ts-877/boot-module-plan.md).
+On the TS-877, the method is in use since 2026-12-11. On 2026-12-11, the ready-made image `bootbridge.img`
+started the TS-877 from a USB stick, written with `dd` as the install guide says. Since 2026-12-12, the TS-877
+starts from two Boot Bridge USB sticks, and its boot module holds QTS again: a start from power-off was about 60
+seconds slower from the boot module. See [the TS-877 case study](docs/qnap-ts-877/README.md).
 
 ## Related projects
 

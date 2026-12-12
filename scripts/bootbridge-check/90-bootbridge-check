@@ -1,0 +1,5 @@
+#!/bin/sh
+# Show the warnings of bootbridge-check at login (Debian: /etc/update-motd.d/90-bootbridge-check).
+S=/run/bootbridge-check.status
+[ -r "$S" ] && grep -q '^WARNING:' "$S" && { echo; cat "$S"; echo; }
+exit 0

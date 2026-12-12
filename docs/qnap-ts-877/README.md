@@ -24,8 +24,9 @@ not support it.
 | Order | Document | Contents |
 |---|---|---|
 | 1 | [current-boot-usb-stick.md](current-boot-usb-stick.md) | How gears started OMV before Boot Bridge: GRUB on the boot module, then on a USB stick. |
-| 2 | [test-log-2026-12.md](test-log-2026-12.md) | Six tests (2026-12-09 and 2026-12-10). They show that the firmware has no SATA driver, and that rEFInd with two EDK2 drivers solves the problem. Test 6 explains `StallTimerLib`. |
-| 3 | [boot-module-plan.md](boot-module-plan.md) | The plan that put rEFInd and the drivers on the boot module, step by step, with the result of each step |
+| 2 | [test-log-2026-12.md](test-log-2026-12.md) | Seven tests (2026-12-09 to 2026-12-12). They show that the firmware has no SATA driver, and that rEFInd with two EDK2 drivers solves the problem. Test 6 explains `StallTimerLib`. Test 7 shows a slow start from power-off with the boot module. |
+| 3 | [boot-module-plan.md](boot-module-plan.md) | The plan that put rEFInd and the drivers on the boot module, step by step, with the result of each step. Step 8: back to two USB sticks, and QTS on the boot module again. |
+| 4 | [boot-module-header.md](boot-module-header.md) | The boot module and its header on the motherboard: pins, a meter test, and options for a modern replacement. |
 
 ## Scripts
 
@@ -35,7 +36,10 @@ each script belongs to.
 
 ## Status
 
-- Since 2026-12-11, gears starts from rEFInd on its boot module.
-- Since the evening of 2026-12-11, the boot module holds the files of the generic `bootbridge.img`, plus a
-  `local.conf` for gears (step 7 of the plan).
-- Open items: step 4 part 4 (start with the main M.2 removed) and step 6 (clean up). See the plan.
+- From 2026-12-11 to 2026-12-12, gears started from Boot Bridge on its boot module.
+- **Since 2026-12-12, gears starts from two USB sticks with Boot Bridge** (stick A first, stick B as the backup,
+  then the EFI Shell). The boot module holds QTS again, and its legacy entry is disabled. A start from power-off
+  is about 60 seconds faster than from the boot module (step 8 of the plan, test 7 of the test log).
+- `bootbridge-check` reports a start from the backup stick or a changed boot order.
+- Open items: step 4 part 4 (start with the main M.2 removed) and step 6 (clean up). A modern device on the boot
+  module header, to find the cause of the slow start (see the header notes).

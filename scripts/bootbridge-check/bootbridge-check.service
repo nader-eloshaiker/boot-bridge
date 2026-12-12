@@ -1,0 +1,10 @@
+[Unit]
+Description=Boot Bridge: check which stick started the system and the firmware boot order
+Documentation=https://github.com/nader-eloshaiker/boot-bridge/blob/main/docs/install.md
+ConditionPathExists=/sys/firmware/efi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bootbridge-check
+# Exit status 1 is a warning. It is in the log and in the status file. Do not mark the unit as failed for it.
+SuccessExitStatus=1

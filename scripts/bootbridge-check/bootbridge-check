@@ -1,0 +1,124 @@
+#!/bin/bash
+# bootbridge-check: tell which Boot Bridge stick started the NAS, and check the firmware boot order.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+#   bootbridge-check           Check, print the result and write it to the system log. If something is wrong,
+#                              also send a mail (when BOOTBRIDGE_MAILTO is set and mail works).
+#   bootbridge-check ids       List the firmware boot entries with their disk IDs. Use it to fill in the settings.
+#   bootbridge-check status    Print the result of the last check (since this start).
+#
+# Settings: /etc/default/bootbridge-check (BOOTBRIDGE_PRIMARY, BOOTBRIDGE_BACKUP, BOOTBRIDGE_INACTIVE,
+# BOOTBRIDGE_MAILTO). The script only reads the firmware boot entries. It never changes them.
+# Exit status: 0 = all correct, 1 = a warning, 2 = the check could not run.
+set -uo pipefail
+
+CONF=${BOOTBRIDGE_CONF:-/etc/default/bootbridge-check}
+STATUS=/run/bootbridge-check.status
+BOOTBRIDGE_PRIMARY=""
+BOOTBRIDGE_BACKUP=""
+BOOTBRIDGE_INACTIVE=""
+BOOTBRIDGE_MAILTO=""
+# shellcheck source=/dev/null
+[ -r "$CONF" ] && . "$CONF"
+
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; }
+lower() { tr '[:upper:]' '[:lower:]'; }
+
+# One line per boot entry: NUMBER<TAB>ACTIVE(1/0)<TAB>DISK_ID (or -)<TAB>DESCRIPTION
+entries() {
+    efibootmgr -v | awk '
+        /^Boot[0-9A-Fa-f]{4}/ {
+            num = substr($0, 5, 4); act = (substr($0, 9, 1) == "*") ? 1 : 0
+            rest = substr($0, 10); sub(/^[ \t]+/, "", rest)
+            id = "-"
+            if (match(rest, /HD\([0-9]+,(MBR|GPT),[^,]+/)) {
+                split(substr(rest, RSTART, RLENGTH), f, ","); id = tolower(f[3])
+            }
+            desc = rest; sub(/[ \t]+(HD|BBS|VenHw|VenMedia|PciRoot|MemoryMapped|FvVol|Fv|Acpi)\(.*$/, "", desc)
+            printf "%s\t%d\t%s\t%s\n", num, act, id, desc
+        }'
+}
+
+case "${1:-check}" in
+    -h|--help) usage; exit 0 ;;
+    status) if [ -r "$STATUS" ]; then cat "$STATUS"; else echo "No check has run since this start."; fi; exit 0 ;;
+    ids|check) ;;
+    *) echo "Unknown argument: $1. See --help." >&2; exit 2 ;;
+esac
+
+[ -d /sys/firmware/efi ] || { echo "This system did not start in UEFI mode. Nothing to check." >&2; exit 2; }
+command -v efibootmgr >/dev/null || { echo "efibootmgr is not installed." >&2; exit 2; }
+LIST=$(entries) || { echo "efibootmgr failed." >&2; exit 2; }
+
+if [ "${1:-check}" = ids ]; then
+    printf '%-6s %-7s %-38s %s\n' ENTRY ACTIVE DISK_ID DESCRIPTION
+    while IFS=$'\t' read -r n a id d; do
+        printf '%-6s %-7s %-38s %s\n' "$n" "$([ "$a" = 1 ] && echo yes || echo no)" "$id" "$d"
+    done <<< "$LIST"
+    echo "BootCurrent: $(efibootmgr | awk '/^BootCurrent:/{print $2}')   BootOrder: $(efibootmgr | awk '/^BootOrder:/{print $2}')"
+    exit 0
+fi
+
+PRIMARY=$(printf '%s' "$BOOTBRIDGE_PRIMARY" | lower)
+BACKUP=$(printf '%s' "$BOOTBRIDGE_BACKUP" | lower)
+[ -n "$PRIMARY" ] || { echo "Set BOOTBRIDGE_PRIMARY in $CONF first. 'bootbridge-check ids' shows the disk IDs." >&2; exit 2; }
+
+field() { awk -F'\t' -v n="$1" -v c="$2" '$1==n {print $c; exit}' <<< "$LIST"; }
+name_of() { local id=$1; [ "$id" = "$PRIMARY" ] && { echo "the primary stick"; return; }
+            [ -n "$BACKUP" ] && [ "$id" = "$BACKUP" ] && { echo "the backup stick"; return; }; echo ""; }
+
+OK=(); WARN=()
+CUR=$(efibootmgr | awk '/^BootCurrent:/{print $2}')
+CUR_ID=$(field "$CUR" 3); CUR_DESC=$(field "$CUR" 4)
+case "$(name_of "${CUR_ID:--}")" in
+    "the primary stick") OK+=("Started from the primary stick (Boot$CUR, $CUR_DESC).") ;;
+    "the backup stick")  WARN+=("Started from the BACKUP stick (Boot$CUR, $CUR_DESC). The primary stick did not start. Check it.") ;;
+    *)                   WARN+=("Started from Boot$CUR (${CUR_DESC:-unknown}), not from a Boot Bridge stick.") ;;
+esac
+
+# The firmware skips inactive entries, so compare the active entries in BootOrder.
+ORDER=$(efibootmgr | awk '/^BootOrder:/{print $2}' | tr ',' ' ')
+ACTIVE_IDS=()
+for n in $ORDER; do [ "$(field "$n" 2)" = 1 ] && ACTIVE_IDS+=("$(field "$n" 3)|$n|$(field "$n" 4)"); done
+WANT=("$PRIMARY"); [ -n "$BACKUP" ] && WANT+=("$BACKUP")
+ORDER_WARN=0
+for i in "${!WANT[@]}"; do
+    want=${WANT[$i]}; label=$([ "$i" = 0 ] && echo primary || echo backup)
+    if ! awk -F'\t' -v id="$want" '$3==id {f=1} END {exit !f}' <<< "$LIST"; then
+        WARN+=("No boot entry for the $label stick (disk ID $want). The firmware possibly removed it. Make it again.")
+        ORDER_WARN=1; break
+    elif [ "${ACTIVE_IDS[$i]:-}" = "" ] || [ "${ACTIVE_IDS[$i]%%|*}" != "$want" ]; then
+        got=${ACTIVE_IDS[$i]:-}
+        if [ -n "$got" ]; then got=${got#*|}; got="Boot${got%%|*} (${got#*|})"; else got="missing"; fi
+        WARN+=("Boot order: active entry $((i + 1)) is $got, not the $label stick.")
+        ORDER_WARN=1; break
+    fi
+done
+[ "$ORDER_WARN" = 1 ] || OK+=("Boot order: the Boot Bridge stick(s) come first.")
+
+if [ -n "$BOOTBRIDGE_INACTIVE" ]; then
+    while IFS=$'\t' read -r n a id d; do
+        [ "$a" = 1 ] && printf '%s' "$d" | grep -qiE -- "$BOOTBRIDGE_INACTIVE" \
+            && WARN+=("Boot$n ($d) is active. It must stay inactive. Disable it in the BIOS.")
+    done <<< "$LIST"
+fi
+
+HOST=$(hostname -s 2>/dev/null || hostname)
+{
+    echo "Boot Bridge check on $HOST, $(date '+%Y-%m-%d %H:%M %Z')"
+    for m in ${WARN[@]+"${WARN[@]}"}; do echo "WARNING: $m"; done
+    for m in ${OK[@]+"${OK[@]}"}; do echo "OK: $m"; done
+} > "$STATUS.new" && mv "$STATUS.new" "$STATUS"
+cat "$STATUS"
+
+if [ "${#WARN[@]}" -eq 0 ]; then
+    logger -t bootbridge-check -p user.info -- "OK: ${OK[0]}"
+    exit 0
+fi
+for m in ${WARN[@]+"${WARN[@]}"}; do logger -t bootbridge-check -p user.warning -- "$m"; done
+if [ -n "$BOOTBRIDGE_MAILTO" ] && command -v mail >/dev/null; then
+    { cat "$STATUS"; echo; echo "Boot entries:"; "$0" ids; } \
+        | mail -s "Boot Bridge: $HOST did not start as expected" "$BOOTBRIDGE_MAILTO" \
+        || logger -t bootbridge-check -p user.warning -- "Could not send the mail to $BOOTBRIDGE_MAILTO."
+fi
+exit 1

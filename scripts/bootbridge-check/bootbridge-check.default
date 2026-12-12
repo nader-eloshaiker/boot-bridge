@@ -1,0 +1,17 @@
+# Settings for bootbridge-check. Install as /etc/default/bootbridge-check.
+# "bootbridge-check ids" lists the firmware boot entries with their disk IDs.
+
+# Disk ID of the USB stick that must start the NAS: the MBR disk signature (for example 0x1a2b3c4d) or the GPT
+# disk GUID, as it shows in "HD(...)" in "efibootmgr -v".
+BOOTBRIDGE_PRIMARY=""
+
+# Disk ID of the backup stick, second in the boot order. Leave it empty if you have only one stick.
+BOOTBRIDGE_BACKUP=""
+
+# Boot entries that must stay inactive: a part of their description (an extended regular expression).
+# On QNAP, the legacy entry of the boot module starts QTS. QTS sees Linux data disks as empty.
+BOOTBRIDGE_INACTIVE="USB DISK MODULE"
+
+# Send a mail to this address when something is wrong. It needs a working mail setup (on OpenMediaVault: turn on
+# the email notifications). Leave it empty for no mail.
+BOOTBRIDGE_MAILTO="root"

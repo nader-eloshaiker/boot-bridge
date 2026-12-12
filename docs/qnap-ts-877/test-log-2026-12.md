@@ -161,3 +161,45 @@ Result with version 2 (2026-12-10 22:00): no ASSERT output, and a loader time of
 - rEFInd took 2 s (drivers + scan of 20 volumes).
 - The rEFInd menu took 10 s (test setting).
 - The GRUB menu took 5 s (`GRUB_TIMEOUT=5`).
+
+## Test 7: a slow start from power-off with the boot module (2026-12-12)
+
+After step 7 of the plan, the owner saw a slow start. From power-off, the BIOS start-up screen (the screen where
+ESC or Delete opens the BIOS setup) came after about 30 seconds. The rEFInd screen came after 1 minute 42 seconds.
+Before the boot module held rEFInd, the NAS started from a USB stick, and the start was fast.
+
+**What the firmware time of Linux includes.** On the TS-877, `/sys/firmware/acpi/fpdt/boot/firmware_start_ns`
+is `0`. Thus the firmware time of `systemd-analyze` starts at power-on, and it includes the full start of the
+firmware. On 2026-12-12, the 108.9 s firmware time of one start agreed with the owner's stopwatch.
+
+**What is not the cause:**
+
+- **A slow read of the boot module.** In the BIOS setup, "Boot Override" to the rEFInd entry of the boot module
+  started rEFInd at once. The firmware performance table (FPDT) shows 16 ms to load rEFInd from the boot module.
+- **A BIOS setting.** All pages of the BIOS setup were checked. Memory test at start (MBIST) is disabled. The
+  BIOS has no Fast Boot, CSM, network stack or USB timeout setting.
+
+**The firmware times (systemd-analyze, from the journal):**
+
+| Start | Boot device | Firmware time |
+|---|---|---|
+| Restart | Boot module | 44.3 s |
+| From power-off | Boot module | 112.8 s |
+| From power-off | Boot module | 108.9 s (stopwatch: 1 min 42 s to the rEFInd screen) |
+| From power-off | USB stick A (one-time boot) | 51.5 s |
+| Restart (`systemctl reboot`) | Boot module | 46.3 s |
+| Restart | USB stick B (one-time boot) | 53.8 s |
+| From power-off, after the change to USB sticks | USB stick A | Fast (stopwatch). The 78 s of Linux include time in the BIOS setup. |
+
+**Result:** only a start **from power-off** that **boots from the boot module** is slow, by about 60 seconds.
+Restarts are normal, and starts from a USB stick are normal, also from power-off.
+
+The tests cannot tell the cause. One of these is possible:
+
+- The QNAP firmware waits or does more checks when it boots from the boot module after power-on.
+- This boot module (from about 2017) needs a long time after power-on before it answers.
+
+A test with a modern USB device on the boot module header can tell the two apart (see
+[the boot module header](boot-module-header.md)).
+
+**Decision:** gears starts from two USB sticks, and the boot module holds QTS again (step 8 of the plan).

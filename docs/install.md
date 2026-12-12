@@ -19,7 +19,8 @@ do not build anything, and nothing on the NAS changes except the BIOS boot order
 | Path | Who it is for | What changes on the NAS |
 |---|---|---|
 | **[Quick install](#quick-install)** (recommended) | Everyone. Start here. | Only the BIOS boot order. Remove the USB stick, and the NAS starts as before. |
-| [Put Boot Bridge on the boot module](#put-boot-bridge-on-the-boot-module) | Optional. Only after the quick install works, if you want no USB stick in the NAS. | The boot module. This replaces QTS. |
+| [Keep the NAS starting](#keep-the-nas-starting-optional) (recommended after the quick install) | Everyone whose NAS must start without help: a second USB stick, a safe boot order and a warning after a wrong start. | The BIOS boot order. On Linux, an optional small service. |
+| [Put Boot Bridge on the boot module](#put-boot-bridge-on-the-boot-module) | Optional. Only after the quick install works, if you want no USB stick in the NAS. On the TS-877, a start from power-off was slower from the boot module. | The boot module. This replaces QTS. |
 | [Put QTS back on the boot module](#put-qts-back-on-the-boot-module) | Only if you wrote Boot Bridge to the boot module and want QTS again. | The boot module gets its saved QTS image again. |
 | [Build the image yourself](#build-the-image-yourself) | Only to add a driver (for example NVMe), change the theme, or compare a release with the source. | Nothing. You get your own copy of the image, and then do the quick install with it. |
 
@@ -75,7 +76,7 @@ Use the list to find the cause:
 |---|---|
 | Only USB volumes | The drivers do not work with your SATA controller. Report your NAS model with the "Model report" issue form. |
 | Your SATA disks, but no system | The system has no UEFI boot loader in its ESP. Install one. |
-| Nothing from an NVMe M.2 SSD | The image has no NVMe driver. See [Build the image yourself](#build-the-image-yourself). |
+| Nothing from an NVMe M.2 SSD | Release 0.1.0 has no NVMe driver. An image that you build from the current source has one. See [Build the image yourself](#build-the-image-yourself). |
 
 When you are done, remove the `log_level 1` line. Without it, rEFInd never writes to the USB stick.
 
@@ -219,6 +220,110 @@ A tool that copies a full ESP also copies its badge file. After such a copy, set
 
 ---
 
+## Keep the NAS starting (optional)
+
+The quick install works with one USB stick. Use this part if the NAS must start without your help, for example
+after a power failure.
+
+### A second USB stick
+
+A USB stick can fail. A second stick with the same files starts the NAS when the first one does not.
+
+1. Write `bootbridge.img` to the second stick, the same way as to the first stick.
+2. Copy `EFI/BOOT/local.conf` from the first stick to the second stick.
+3. Give the second stick a new disk ID. Do this on Linux, with the stick in the computer and not mounted:
+
+   ```sh
+   sfdisk --disk-id <STICK2> 0x$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')
+   ```
+
+4. Put both sticks into USB ports of the NAS.
+5. In the BIOS, make the first stick Boot Option #1 and the second stick Boot Option #2.
+
+Two sticks that you write from the same image have the same disk ID. The firmware boot entries and
+`bootbridge-check` find a stick by its disk ID, so they cannot tell the two sticks apart. Step 3 prevents this.
+
+When you change a setting, change both sticks. Start one time from each stick to make sure that both work.
+
+### The firmware changes the boot order
+
+The firmware of the TS-877 (AMI Aptio) changes its boot entries by itself when it sees a different set of USB
+devices at the start:
+
+- When a stick is not there, the firmware changes its entry to a placeholder. The entry does not start the stick
+  again when it comes back. Make the entry again.
+- For each USB disk that it sees, the firmware adds a legacy entry (for example `KingstonDataTraveler 3.0PMAP`).
+- It can move entries to a different place in the boot order.
+
+This occurs after you add, remove or write a USB stick or a USB disk before the start, and after a reset of the
+BIOS settings (for example, a CMOS battery that is empty). Normal restarts with the same USB devices do not
+change the order. Moving a stick to a different USB port does not change it either.
+
+> **Caution:** After each USB change, check the boot order in the BIOS. A USB disk with a backup that is
+> connected during the start can get an entry before your sticks.
+
+Set the boot order like this:
+
+| Boot option | Entry |
+|---|---|
+| #1 | The first Boot Bridge stick |
+| #2 | The second Boot Bridge stick |
+| #3 | `UEFI: Built-in EFI Shell` |
+| All others | Disabled |
+
+If both sticks fail, the NAS stops at the EFI Shell. Thus it does not start a different system by accident.
+
+> **Warning:** Keep the legacy entry of the boot module (on the TS-877, `USB DISK MODULE PMAP`) disabled while
+> the boot module holds QTS. QTS sees disks with other file systems (for example ZFS or ext4 from Linux) as empty
+> disks, and can offer to initialize them.
+
+### Get a warning after a wrong start
+
+`scripts/bootbridge-check/` holds a small check for Linux systems. Two minutes after each start, it reads the
+firmware boot entries and tells you if:
+
+- The NAS started from the second stick, so the first stick possibly failed.
+- The sticks are no longer first in the boot order, or the firmware removed the entry of a stick.
+- An entry that must stay disabled (for example the QTS entry of the boot module) is active.
+
+The check only reads the boot entries. It never changes them. It writes its result to the system log, shows
+warnings at login, and sends a mail if mail works on the system. On OpenMediaVault, turn on the email
+notifications (System > Notification) for the mail.
+
+1. Copy the files to the system:
+
+   ```sh
+   cd scripts/bootbridge-check
+   install -m 755 bootbridge-check /usr/local/sbin/
+   install -m 644 bootbridge-check.default /etc/default/bootbridge-check
+   install -m 644 bootbridge-check.service bootbridge-check.timer /etc/systemd/system/
+   install -m 755 90-bootbridge-check /etc/update-motd.d/
+   ```
+
+2. Show the boot entries with their disk IDs:
+
+   ```sh
+   bootbridge-check ids
+   ```
+
+3. In `/etc/default/bootbridge-check`, set `BOOTBRIDGE_PRIMARY` to the disk ID of the first stick, and
+   `BOOTBRIDGE_BACKUP` to the disk ID of the second stick.
+4. Start the check:
+
+   ```sh
+   systemctl daemon-reload
+   systemctl enable --now bootbridge-check.timer
+   systemctl start bootbridge-check.service
+   bootbridge-check status
+   ```
+
+The status shows `OK` lines when all is correct, and `WARNING` lines when not.
+
+A system that copies itself to a standby disk also copies the check. On the standby, the check reports that the
+standby started, which is also useful.
+
+---
+
 ## Advanced (optional)
 
 > **Note:** Most people do not need this part. The quick install is a complete installation.
@@ -233,6 +338,11 @@ Bridge image to the boot module. Then no USB stick is necessary. Do this only af
 
 > **Note:** On the TS-877, a full-size image was written to the boot module. Nobody has written the 128 MiB image
 > directly to a boot module yet.
+
+> **Note:** On the TS-877, a start from power-off took about 60 seconds longer when the firmware started from the
+> boot module than from a USB stick. Restarts were not slower. The TS-877 now starts from two USB sticks, and its
+> boot module holds QTS again. See test 7 of [the TS-877 test log](qnap-ts-877/test-log-2026-12.md). Two USB
+> sticks (see [A second USB stick](#a-second-usb-stick)) are possibly the better choice on your model too.
 
 Do these steps as root on the NAS, in the system that the USB stick starts. Device names change at each start, so
 find them each time:
@@ -318,9 +428,10 @@ On the TS-877, the parts of this procedure look like this:
 | Firmware entry of Boot Bridge | A UEFI entry for the boot module, first in the boot order. Delete it in step 4. |
 | BIOS (AMI Aptio) | **Boot** page, **Boot Option #1**. QTS starts from the legacy entry `USB DISK MODULE PMAP`, the entry without `UEFI:` in its name. |
 
-> **Note:** On the TS-877, QTS started from this legacy entry while the original QTS was on the boot module. The write
-> of the QTS image back to the boot module is the same operation as the write of Boot Bridge, with a different
-> image. Nobody has done the full procedure above on the TS-877 yet.
+> **Note:** On 2026-12-12, steps 1 to 4 were done on the TS-877. The QTS image went back to the boot module, and
+> the read-back check was OK. Steps 5 to 9 were not done, because the TS-877 continues to use OpenMediaVault. It
+> starts from two Boot Bridge USB sticks, and the legacy entry of the boot module stays disabled. QTS started from
+> this legacy entry before the first change to the boot module.
 
 ### Build the image yourself
 
@@ -364,8 +475,10 @@ To see the boot menu before you write the image to a USB stick, run `scripts/bui
 The build uses `StallTimerLib` in place of the empty timer library of EDK2. Without it, the drivers show ASSERT
 messages and the start is slow. See [the TS-877 test log](qnap-ts-877/test-log-2026-12.md), test 6.
 
-For NVMe M.2 SSDs, add the `NvmExpressDxe` driver of EDK2 to `edk2-build.sh`. Then copy it to `drivers_x64` in
-`make-image.sh`. This is not tested.
+The build also makes the `NvmExpressDxe` driver of EDK2 for NVMe M.2 SSDs, and puts it in `drivers_x64`, with
+the same `StallTimerLib`. Release 0.1.0 does not have this driver. Nobody has tested it on a NAS yet. The virtual
+machine test with `NVME=1` shows only that the image works with an NVMe disk, because the virtual firmware has
+its own NVMe driver.
 
 ---
 

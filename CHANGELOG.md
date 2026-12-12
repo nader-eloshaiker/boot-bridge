@@ -7,6 +7,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Rel
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/bootbridge-check/`: a check for Linux. Two minutes after each start, it reads the firmware boot
+  entries. It tells you if the NAS started from the backup stick, if the sticks are no longer first in the boot
+  order, or if an entry that must stay disabled (the QTS entry of the boot module) is active. It writes to the
+  system log, shows warnings at login, and sends a mail if mail works. It never changes the boot entries.
+- Install guide: "Keep the NAS starting". How to make a second USB stick with its own disk ID, how the firmware
+  changes the boot order after a USB change, a safe boot order with the EFI Shell as the last entry, and the boot
+  check.
+- TS-877 case study: test 7 (a start from power-off is about 60 seconds slower from the boot module), step 8 of
+  the plan (back to two USB sticks, QTS on the boot module again), and notes on the boot module header
+  (`docs/qnap-ts-877/boot-module-header.md`).
+
+- The build also makes the EDK2 NVMe driver (`NvmExpressDxe`, with `StallTimerLib`) and puts it in the image.
+  Not tested on a NAS yet.
+- `test-image-qemu.sh`: `NVME=1` puts the standby disk on an NVMe controller behind a PCIe switch.
+
+### Changed
+
+- Install guide: a note that the TS-877 starts faster from USB sticks than from the boot module, and the result
+  of putting QTS back on the boot module of the TS-877.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
