@@ -21,7 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Rel
   (`docs/qnap-ts-877/boot-module-header.md`).
 
 - The build also makes the EDK2 NVMe driver (`NvmExpressDxe`, with `StallTimerLib`) and puts it in the image.
-  Not tested on a NAS yet.
+  Tested on a TS-x53D with a QM2 card: the driver finds the NVMe SSDs behind the PCIe switch. No system was
+  started from an NVMe SSD yet (`docs/ts-x53d-nvme-test.md`).
+- Tested models: the TS-x53D, and a new list of models that do not need Boot Bridge. On such a model, each SATA
+  disk can show two times.
+- Install guide: a `menuentry` needs `manual` in `scanfor`.
 - `test-image-qemu.sh`: `NVME=1` puts the standby disk on an NVMe controller behind a PCIe switch.
 
 ### Changed

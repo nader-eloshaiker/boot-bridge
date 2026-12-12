@@ -138,6 +138,9 @@ rEFInd shows each boot loader that it finds. Thus the menu shows two icons for o
 second icon is `Boot Fallback boot loader from <LABEL>`. Both icons start the same GRUB and the same system, so
 the second icon causes no problem. It only makes the menu longer.
 
+On a NAS whose firmware has its own SATA driver, each SATA disk can show two times: one time from the firmware
+driver and one time from Boot Bridge. Such a NAS does not need Boot Bridge. See [Tested models](models.md).
+
 rEFInd removes the fallback copy from the menu by itself if the two files are identical. On the TS-877 with
 OpenMediaVault 8 (Debian 13), they are identical, and each system shows one time. The copies are different, for
 example, when the fallback copy is from an older installation, or when the system uses shim for Secure Boot.
@@ -216,6 +219,8 @@ A tool that copies a full ESP also copies its badge file. After such a copy, set
   uses an OpenMediaVault plugin that copies the system disk.
 - **QNAP hardware on OpenMediaVault.** Boot Bridge only starts the system. For the fans, LEDs, buttons and
   front LCD of the NAS under OpenMediaVault, use the [openmediavault-qnap](https://nader-eloshaiker.github.io/openmediavault-qnap/) plugin.
+- **Your own menu entry.** A `menuentry` in `local.conf` shows only if `scanfor` includes `manual`, for example
+  `scanfor manual,internal`. Without `manual`, rEFInd ignores the entry.
 - **Text mode.** For a text menu, remove the theme's `include` line from `refind.conf`, and add `textonly`.
 
 ---
@@ -476,7 +481,9 @@ The build uses `StallTimerLib` in place of the empty timer library of EDK2. With
 messages and the start is slow. See [the TS-877 test log](qnap-ts-877/test-log-2026-12.md), test 6.
 
 The build also makes the `NvmExpressDxe` driver of EDK2 for NVMe M.2 SSDs, and puts it in `drivers_x64`, with
-the same `StallTimerLib`. Release 0.1.0 does not have this driver. Nobody has tested it on a NAS yet. The virtual
+the same `StallTimerLib`. Release 0.1.0 does not have this driver. A test on a TS-x53D with a QM2 card showed that the driver finds
+the NVMe SSDs ([the TS-x53D NVMe test](ts-x53d-nvme-test.md)). Nobody has started a system from an NVMe SSD
+with it yet. The virtual
 machine test with `NVME=1` shows only that the image works with an NVMe disk, because the virtual firmware has
 its own NVMe driver.
 

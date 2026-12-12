@@ -190,6 +190,7 @@ firmware. On 2026-12-12, the 108.9 s firmware time of one start agreed with the 
 | Restart (`systemctl reboot`) | Boot module | 46.3 s |
 | Restart | USB stick B (one-time boot) | 53.8 s |
 | From power-off, after the change to USB sticks | USB stick A | Fast (stopwatch). The 78 s of Linux include time in the BIOS setup. |
+| From power-off, after the change to USB sticks (no BIOS setup) | USB stick A | 52.7 s |
 
 **Result:** only a start **from power-off** that **boots from the boot module** is slow, by about 60 seconds.
 Restarts are normal, and starts from a USB stick are normal, also from power-off.

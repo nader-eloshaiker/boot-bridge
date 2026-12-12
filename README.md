@@ -56,7 +56,11 @@ more. The optional parts of the guide tell you how to:
 - A USB stick. To use the internal boot module, save an image of it first, so that you can put QTS back.
 
 **NVMe** M.2 SSDs need the `NvmExpressDxe` driver of EDK2. Release 0.1.0 does not have it. An image that you
-build from the current source has it. Nobody has tested it on a NAS yet.
+build from the current source has it. A test on a TS-x53D showed that the driver works with NVMe SSDs on a QM2
+card. Nobody has started a system from an NVMe SSD with it yet. See [the TS-x53D NVMe test](docs/ts-x53d-nvme-test.md).
+
+Some QNAP models, for example the TS-x53D, can already start from their SATA and NVMe disks. They do not need
+Boot Bridge. See [Tested models](docs/models.md).
 
 ## Does your NAS have the problem?
 

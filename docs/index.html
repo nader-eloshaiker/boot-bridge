@@ -140,7 +140,7 @@
       <h2>What you need</h2>
       <ul class="check">
         <li>An x86-64 QNAP whose UEFI firmware boots from USB.</li>
-        <li>SATA controllers in AHCI mode. NVMe needs one more EDK2 driver: it is in the build from source, but not tested yet.</li>
+        <li>SATA controllers in AHCI mode. NVMe needs one more EDK2 driver. It's in the build from source, and it found the SSDs on a QM2 card in a TS-x53D, but nobody has booted a system from NVMe with it yet.</li>
         <li>Secure Boot off, or rEFInd and the drivers signed with your own keys.</li>
         <li>A USB stick, or two for a backup. The internal QNAP boot module also works, but on the TS-877 it made a
           cold start about a minute slower, so the sticks are the better choice.</li>
