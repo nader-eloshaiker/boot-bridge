@@ -461,6 +461,27 @@ The standby plugin does not manage the sticks. It does not read or write firmwar
 (`NVRAM="no"`). Keep the sticks out of `/etc/fstab`, and do not put Boot Bridge files on `STANDBY_EFI`: each
 copy replaces that ESP with the files of `OMV_EFI`.
 
+### 9. Stick A on the boot module header (2026-12-17) — the owner's explicit OK
+
+The boot module was removed, and stick A was connected to the boot module header `DOM1` with a cable (see
+[the boot module header](boot-module-header.md)). The owner moved the wires of the cable to the other row first,
+because it was wired for port 2. Before the start, the standby session got a notice. openmediavault-qnap gave an
+OK.
+
+1. **Start from power-off.** Result: **passed, and fast.** Firmware 42.2 s (with the boot module: about 110 s).
+   gears started from stick A, OMV main, `qnapd` active (test 8 of the [test log](test-log-2026-12.md)).
+2. **Boot order after the start:** stick A, stick B, the EFI Shell, then a new active legacy entry for the stick.
+   The firmware removed the entries of the boot module by itself.
+
+The boot now works like this:
+
+```
+firmware #1 ─► stick A on DOM1 (USB 2.0): rEFInd ─► the same as in step 8
+firmware #2 ─► stick B in a rear port (backup)
+firmware #3 ─► EFI Shell
+boot module: removed, with QTS on it
+```
+
 ## Rules for later
 
 - Never mount the boot module or the sticks in OMV, and keep them out of `fstab`.
@@ -477,8 +498,9 @@ copy replaces that ESP with the files of `OMV_EFI`.
   6. Check the firmware boot entry of the module. It points to the MBR disk signature of the module. To keep the
      entry valid, give the new image the disk signature of the old image (`label-id` in `sfdisk`). If the
      signature changes, make a new boot entry for the module, and put it first in BootOrder.
-- The module holds QTS. To start QTS, the NAS must not have data disks that you want to keep (QTS sees them as
-  empty). Then enable the legacy entry `USB DISK MODULE PMAP` in the BIOS, and put it first.
+- The module holds QTS, and since step 9 it is out of the NAS. To start QTS, the NAS must not have data disks
+  that you want to keep (QTS sees them as empty). Put the module back on `DOM1` instead of the cable. Then enable
+  the legacy entry `USB DISK MODULE PMAP` in the BIOS, and put it first.
 - To write a module image again: mount stick A's `MODULE_IMG` read-only, and run `bash module-image.sh`. Its
   `README.txt` tells you which BIOS entry to pick after that.
 - After any test boot of the standby: Resume, then Clone now.

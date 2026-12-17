@@ -26,6 +26,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Rel
 - Tested models: the TS-x53D, and a new list of models that do not need Boot Bridge. On such a model, each SATA
   disk can show two times.
 - Install guide: a `menuentry` needs `manual` in `scanfor`.
+- Install guide: "Put a USB stick on the boot module header". The boot module comes out (with QTS on it), and a
+  Boot Bridge stick goes on its header with a cable. On the TS-877 this was the fastest start from power-off.
+- TS-877 case study: test 8 and step 9 of the plan. A stick on the boot module header starts from power-off in
+  42 s of firmware time, against about 110 s with the old boot module. So the old module caused the slow start,
+  not the firmware, and not USB 2.0. The header notes now show the cable, the trap of a cable wired for port 2,
+  how to move its wires, and the pins from Apacer's datasheet, with photos (`docs/assets/dom1/`).
 - `test-image-qemu.sh`: `NVME=1` puts the standby disk on an NVMe controller behind a PCIe switch.
 
 ### Changed

@@ -14,7 +14,7 @@ does not support it.
 
 | Model | CPU | BIOS | SATA controllers | Disks | OS | Boot device | Result | Date |
 |---|---|---|---|---|---|---|---|---|
-| TS-877 | AMD Ryzen | AMI Aptio `QZ14AR57` (2019-09-12) | AMD 300 Series `1022:43b7` (M.2), AMD FCH `1022:7901`, 3 × ASMedia 106x `1b21:0625` | 2 × M.2 SATA, 2 × 2.5" SSD, 4 × 3.5" HDD | OpenMediaVault 8 (Debian 13) | `bootbridge.img` on two USB sticks (since 2026-12-12); before, the same files on the boot module | Works. The SATA disks show in about 1 second. The graphical theme and the badges work. From the boot module, a start from power-off was about 60 seconds slower. | 2026-12-12 |
+| TS-877 | AMD Ryzen | AMI Aptio `QZ14AR57` (2019-09-12) | AMD 300 Series `1022:43b7` (M.2), AMD FCH `1022:7901`, 3 × ASMedia 106x `1b21:0625` | 2 × M.2 SATA, 2 × 2.5" SSD, 4 × 3.5" HDD | OpenMediaVault 8 (Debian 13) | `bootbridge.img` on two USB sticks (since 2026-12-12), one of them on the boot module header with a cable (since 2026-12-17); before, the same files on the boot module | Works. The SATA disks show in about 1 second. The graphical theme and the badges work. From the old boot module, a start from power-off was about 60 seconds slower. The module caused it: a stick on its header starts fast. | 2026-12-17 |
 
 | TS-x53D, with a QM2 card | Intel Celeron (Gemini Lake) | AMI `Q04WAR09` (2020-06-17) | Intel `8086:31e3`; NVMe on the QM2 card behind an ASMedia ASM1812 switch `1b21:1812` | 2 × 3.5" HDD, 2 × NVMe M.2 SSD (QM2) | Linux (not changed) | `bootbridge.img` with an EFI Shell test, on a USB stick, for one start | Boot Bridge is not needed: the firmware has its own SATA and NVMe drivers. The Boot Bridge NVMe driver works with the QM2 card when the firmware driver is disconnected. Each SATA disk shows two times. | 2026-12-12 |
 
@@ -25,8 +25,6 @@ What the TS-877 test does not cover:
 - NVMe M.2 SSDs. The NVMe driver was tested on a TS-x53D (see above), but no system was started from an NVMe SSD.
 - The 128 MiB image written directly to the boot module.
 - A start with the main M.2 removed (the standby system starts by itself).
-- The cause of the slow start from power-off with the boot module: the QNAP firmware or the old boot module.
-  See test 7 of [the TS-877 test log](qnap-ts-877/test-log-2026-12.md).
 
 ## Probably works, not tested
 

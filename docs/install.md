@@ -20,7 +20,8 @@ do not build anything, and nothing on the NAS changes except the BIOS boot order
 |---|---|---|
 | **[Quick install](#quick-install)** (recommended) | Everyone. Start here. | Only the BIOS boot order. Remove the USB stick, and the NAS starts as before. |
 | [Keep the NAS starting](#keep-the-nas-starting-optional) (recommended after the quick install) | Everyone whose NAS must start without help: a second USB stick, a safe boot order and a warning after a wrong start. | The BIOS boot order. On Linux, an optional small service. |
-| [Put Boot Bridge on the boot module](#put-boot-bridge-on-the-boot-module) | Optional. Only after the quick install works, if you want no USB stick in the NAS. On the TS-877, a start from power-off was slower from the boot module. | The boot module. This replaces QTS. |
+| [Put a USB stick on the boot module header](#put-a-usb-stick-on-the-boot-module-header) | Optional. Only after the quick install works, if you want the stick inside the NAS and QTS out of the way. On the TS-877, this was the fastest start from power-off. | The boot module comes out, and keeps QTS. A cable goes on its header. |
+| [Put Boot Bridge on the boot module](#put-boot-bridge-on-the-boot-module) | Optional. Only after the quick install works, if you want no USB stick in the NAS. On the TS-877, a start from power-off was slower from the old boot module. | The boot module. This replaces QTS. |
 | [Put QTS back on the boot module](#put-qts-back-on-the-boot-module) | Only if you wrote Boot Bridge to the boot module and want QTS again. | The boot module gets its saved QTS image again. |
 | [Build the image yourself](#build-the-image-yourself) | Only to add a driver (for example NVMe), change the theme, or compare a release with the source. | Nothing. You get your own copy of the image, and then do the quick install with it. |
 
@@ -333,6 +334,47 @@ standby started, which is also useful.
 
 > **Note:** Most people do not need this part. The quick install is a complete installation.
 
+### Put a USB stick on the boot module header
+
+The boot module is a small USB disk on a 9-pin USB 2.0 header on the motherboard. You can remove it, and connect
+a Boot Bridge USB stick to the same header with a cable. Then:
+
+- The stick is inside the NAS.
+- QTS cannot start by accident, because the boot module with QTS is not in the NAS. You do not write to the boot
+  module, and you can put it back at any time.
+- On the TS-877, the start from power-off was the fastest of all: 42 seconds of firmware time, against about 52
+  seconds from a rear USB port and about 110 seconds from the old boot module. See test 8 of
+  [the TS-877 test log](qnap-ts-877/test-log-2026-12.md).
+
+You need a "USB 2.0 9-pin header to USB-A female" cable with one USB-A socket, and space for the stick inside the
+NAS. On the TS-877, fans are above the boot module, so check the space first.
+
+> **Warning:** The header on the TS-877 has no key, and it has only one USB port (pins 1, 3, 5, 7). A plug in the
+> wrong direction can connect +5 V to ground. Many single-socket cables are wired for the other port (pins 2, 4,
+> 6, 8). Such a cable does not fit in any direction. Do these steps with the NAS off and unplugged. See
+> [the boot module header](qnap-ts-877/boot-module-header.md) for the pins, the check of the cable and how to
+> move its wires.
+
+1. Make sure that the quick install works, and that the stick has its own firmware entry (see
+   [A second USB stick](#a-second-usb-stick)).
+2. Shut down the NAS, and disconnect the power cable.
+3. Remove the boot module. Find its pin 1: it is in the row of the blocked hole, at the other end.
+
+   ![The socket of the TS-877 boot module, from the hole side: the blocked hole (pin 9) at the right end of the top row, and pin 1 at the left end, next to "CN1"](assets/dom1/boot-module-socket.jpg)
+
+4. Compare the cable plug with the boot module. The red wire must be at the same place as pin 1 of the module. If
+   it is not, move the wires to the other row of the plug, or use a different cable.
+5. Measure from the red wire to the black wire with a meter. It must be open.
+6. Put the plug on the header in the same direction as the boot module, with red on pin 1.
+7. Put the Boot Bridge stick into the cable's USB-A socket.
+8. Connect the power cable, and start the NAS.
+9. Make sure that the NAS started from the stick (`efibootmgr | head -1`, or `bootbridge-check`).
+10. Check the boot order. The firmware removes the entries of the boot module and can add new entries for the
+    stick.
+
+Put the boot module in an anti-static bag, with a note that it holds QTS. To return to QTS, put it back on the
+header.
+
 ### Put Boot Bridge on the boot module
 
 The NAS has a small internal USB disk, the boot module. It holds the boot files of QTS. You can write the Boot
@@ -345,9 +387,10 @@ Bridge image to the boot module. Then no USB stick is necessary. Do this only af
 > directly to a boot module yet.
 
 > **Note:** On the TS-877, a start from power-off took about 60 seconds longer when the firmware started from the
-> boot module than from a USB stick. Restarts were not slower. The TS-877 now starts from two USB sticks, and its
-> boot module holds QTS again. See test 7 of [the TS-877 test log](qnap-ts-877/test-log-2026-12.md). Two USB
-> sticks (see [A second USB stick](#a-second-usb-stick)) are possibly the better choice on your model too.
+> old boot module than from a USB stick. Restarts were not slower. The old module caused it: a USB stick on the
+> same header started fast. See tests 7 and 8 of [the TS-877 test log](qnap-ts-877/test-log-2026-12.md). A stick
+> on the header (see [Put a USB stick on the boot module header](#put-a-usb-stick-on-the-boot-module-header)) is
+> possibly the better choice on your model too.
 
 Do these steps as root on the NAS, in the system that the USB stick starts. Device names change at each start, so
 find them each time:

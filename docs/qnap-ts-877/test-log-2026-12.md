@@ -201,6 +201,30 @@ The tests cannot tell the cause. One of these is possible:
 - This boot module (from about 2017) needs a long time after power-on before it answers.
 
 A test with a modern USB device on the boot module header can tell the two apart (see
-[the boot module header](boot-module-header.md)).
+[the boot module header](boot-module-header.md)). Test 8 did this: the old boot module was the cause.
 
 **Decision:** gears starts from two USB sticks, and the boot module holds QTS again (step 8 of the plan).
+
+## Test 8: a USB stick on the boot module header (2026-12-17)
+
+The boot module was removed. USB stick A (Boot Bridge, the same stick as in test 7) was connected to the boot
+module header `DOM1` with a "USB 2.0 header to USB-A" cable. The cable was wired for port 2, and its wires had to
+move to the other row first (see [the boot module header](boot-module-header.md)). Stick B stayed in a rear port.
+
+**Result:** gears started from stick A (`BootCurrent` = stick A, OMV main, `qnapd` active, `bootbridge-check`
+OK).
+
+| Start | Boot device | USB speed | Firmware time |
+|---|---|---|---|
+| From power-off | Stick A on `DOM1` | 480 Mb/s | **42.2 s** |
+
+The full start took 1 minute 25 seconds: firmware 42.2 s, loader 8.6 s, kernel 14.4 s, user space 19.8 s. The
+owner's stopwatch: about 5 seconds from the BIOS start-up screen to the rEFInd screen. With the boot module, this
+took about 72 seconds.
+
+**Conclusion:** the old boot module caused the slow start from power-off, not the QNAP firmware. The firmware
+does not wait longer for a device on `DOM1`. USB 2.0 is not the cause either: on `DOM1` the stick runs at USB 2.0
+speed, and it starts faster than in a USB 3.0 port at the rear.
+
+After the start, the firmware had removed the entries of the boot module from the boot order, and had added an
+active legacy entry for the stick after the EFI Shell.
