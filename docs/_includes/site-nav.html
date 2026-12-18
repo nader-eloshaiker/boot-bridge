@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The site menu on every page: default.html and index.html both include it. -->
+{%- assign t877 = "/qnap-ts-877/ /qnap-ts-877/boot-module-header.html /qnap-ts-877/current-boot-usb-stick.html /qnap-ts-877/boot-module-plan.html /qnap-ts-877/test-log-2026-12.html" | split: " " -%}
+{%- assign tests = "/ts-x53d-nvme-test.html /vm-test.html" | split: " " -%}
+<header class="bb-header">
+  <nav class="bb-nav" aria-label="Site">
+    <a class="bb-brand" href="{{ '/' | relative_url }}"><img src="{{ '/assets/logo-mark.svg' | relative_url }}" alt="">BOOT BRIDGE</a>
+    <ul class="bb-links">
+      <li><a href="{{ '/' | relative_url }}#how">How it works</a></li>
+      <li><a href="{{ '/install.html' | relative_url }}"{% if page.url == "/install.html" %} aria-current="page"{% endif %}>Install</a></li>
+      <li><a href="{{ '/models.html' | relative_url }}"{% if page.url == "/models.html" %} aria-current="page"{% endif %}>Tested models</a></li>
+      <li>
+        <details class="bb-menu">
+          <summary{% if t877 contains page.url %} class="current"{% endif %}>TS-877</summary>
+          <ul>
+            <li><a href="{{ '/qnap-ts-877/' | relative_url }}"{% if page.url == "/qnap-ts-877/" %} aria-current="page"{% endif %}>Case study</a></li>
+            <li><a href="{{ '/qnap-ts-877/boot-module-header.html' | relative_url }}"{% if page.url == "/qnap-ts-877/boot-module-header.html" %} aria-current="page"{% endif %}>Boot module and its header (DOM)</a></li>
+            <li><a href="{{ '/qnap-ts-877/current-boot-usb-stick.html' | relative_url }}"{% if page.url == "/qnap-ts-877/current-boot-usb-stick.html" %} aria-current="page"{% endif %}>Booting OMV from a USB stick</a></li>
+            <li><a href="{{ '/qnap-ts-877/boot-module-plan.html' | relative_url }}"{% if page.url == "/qnap-ts-877/boot-module-plan.html" %} aria-current="page"{% endif %}>Plan: boot through the boot module</a></li>
+            <li><a href="{{ '/qnap-ts-877/test-log-2026-12.html' | relative_url }}"{% if page.url == "/qnap-ts-877/test-log-2026-12.html" %} aria-current="page"{% endif %}>Test log, December 2026</a></li>
+          </ul>
+        </details>
+      </li>
+      <li>
+        <details class="bb-menu">
+          <summary{% if tests contains page.url %} class="current"{% endif %}>Tests</summary>
+          <ul>
+            <li><a href="{{ '/ts-x53d-nvme-test.html' | relative_url }}"{% if page.url == "/ts-x53d-nvme-test.html" %} aria-current="page"{% endif %}>NVMe driver on a TS&#8209;x53D</a></li>
+            <li><a href="{{ '/vm-test.html' | relative_url }}"{% if page.url == "/vm-test.html" %} aria-current="page"{% endif %}>Test in a virtual machine</a></li>
+          </ul>
+        </details>
+      </li>
+      <li><a href="https://github.com/nader-eloshaiker/boot-bridge">Source</a></li>
+    </ul>
+  </nav>
+</header>
+<script>
+  // One menu open at a time; a click elsewhere or Escape closes it.
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll(".bb-menu[open]").forEach(function (d) {
+      if (!d.contains(e.target)) d.removeAttribute("open");
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    document.querySelectorAll(".bb-menu[open]").forEach(function (d) {
+      d.removeAttribute("open");
+      d.querySelector("summary").focus();
+    });
+  });
+</script>
