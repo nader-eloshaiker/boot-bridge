@@ -1,0 +1,32 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Style of the site menu: the dark bar of the home page, on every page. -->
+<style>
+  .bb-header { background: #0f141b; border-bottom: 1px solid #243042; position: sticky; top: 0; z-index: 10;
+               font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .bb-nav { max-width: 980px; margin: 0 auto; padding: 0 24px; min-height: 64px; display: flex; flex-wrap: wrap;
+            align-items: center; gap: 6px 24px; }
+  .bb-brand { display: flex; align-items: center; gap: 10px; color: #e6edf3 !important; text-decoration: none !important;
+              font-weight: 800; letter-spacing: 0.06em; }
+  .bb-brand img { width: 44px; height: auto; }
+  .bb-links { margin: 0 0 0 auto !important; padding: 0 !important; list-style: none; display: flex; flex-wrap: wrap;
+              align-items: center; gap: 6px 20px; font-size: 15px; }
+  .bb-links li { margin: 0 !important; }
+  .bb-links a, .bb-menu summary { color: #9aa5b1 !important; text-decoration: none !important; }
+  .bb-links a:hover, .bb-menu summary:hover, .bb-links a[aria-current="page"], .bb-menu summary.current { color: #e6edf3 !important; }
+  .bb-menu { position: relative; }
+  .bb-menu summary { cursor: pointer; list-style: none; }
+  .bb-menu summary::-webkit-details-marker { display: none; }
+  .bb-menu summary::after { content: " \25BE"; font-size: 0.8em; }
+  .bb-menu[open] summary::after { content: " \25B4"; }
+  .bb-menu ul { position: absolute; top: calc(100% + 12px); right: -12px; min-width: 17rem; max-width: calc(100vw - 2rem);
+                margin: 0; padding: 6px 0; list-style: none; background: #161d27; border: 1px solid #243042;
+                border-radius: 0 0 8px 8px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); z-index: 20; }
+  .bb-menu ul a { display: block; padding: 8px 14px; }
+  .bb-menu ul a:hover { background: #1d2633; }
+  .bb-menu ul a[aria-current="page"] { font-weight: 700; }
+  @media (max-width: 640px) {
+    .bb-nav { padding: 10px 16px; }
+    .bb-links { margin-left: 0 !important; gap: 6px 14px; }
+    .bb-menu ul { right: auto; left: -12px; min-width: 15rem; }
+  }
+</style>

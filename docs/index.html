@@ -1,3 +1,7 @@
+---
+# Front matter only so that Jekyll fills in the site menu include. No layout: this page has its own.
+layout: null
+---
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Boot Bridge project page. GitHub Pages serves the docs/ folder; install.md renders as install.html there. -->
@@ -29,14 +33,6 @@
   code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg2);
          padding: 0.1em 0.35em; border-radius: 4px; }
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
-  header { border-bottom: 1px solid var(--line); }
-  nav { display: flex; align-items: center; gap: 24px; height: 64px; }
-  nav .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
-               font-weight: 600; letter-spacing: 0.06em; }
-  nav .brand img { width: 44px; height: auto; }
-  nav .links { margin-left: auto; display: flex; gap: 20px; font-size: 15px; }
-  nav .links a { color: var(--muted); text-decoration: none; }
-  nav .links a:hover { color: var(--text); }
   .hero { text-align: center; padding: 72px 0 56px; }
   .hero img.banner { width: min(600px, 100%); height: auto; }
   .hero h1 { font-size: clamp(28px, 4.5vw, 42px); line-height: 1.2; margin: 28px 0 14px; font-weight: 650; }
@@ -63,24 +59,12 @@
   footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
   @media (max-width: 760px) {
     .steps, .shots { grid-template-columns: 1fr; }
-    nav .links { gap: 14px; }
   }
 </style>
+{% include site-nav-style.html %}
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <nav>
-      <a class="brand" href="#top"><img src="assets/logo-mark.svg" alt="">BOOT BRIDGE</a>
-      <div class="links">
-        <a href="#how">How it works</a>
-        <a href="install.html">Install</a>
-        <a href="qnap-ts-877/">Case study</a>
-        <a href="https://github.com/nader-eloshaiker/boot-bridge" data-repo>Source</a>
-      </div>
-    </nav>
-  </div>
-</header>
+{% include site-nav.html %}
 
 <main id="top">
   <div class="wrap hero">
