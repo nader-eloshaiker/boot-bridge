@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <!-- Boot Bridge site icon: the logo mark (docs/assets/logo-mark.svg) on a square, with thicker lines for small sizes. -->
+  <rect width="64" height="64" rx="14" fill="#161d27"/>
+  <g transform="translate(6 17) scale(0.8125)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#7aa2f7" stroke-width="3.6">
+      <path d="M0,30H64"/><path d="M16,6V36M48,6V36"/>
+      <path d="M1,28Q10,24 16,6Q32,30 48,6Q54,24 63,28"/>
+      <path d="M22,15.5V30M42,15.5V30" stroke-width="2.8"/>
+    </g>
+    <g stroke="#f5a524" stroke-width="3.6">
+      <path d="M28.78,5.44A5.2,5.2 0 1 0 35.22,5.44"/><path d="M32,2.1V8.5"/>
+    </g>
+  </g>
+</svg>

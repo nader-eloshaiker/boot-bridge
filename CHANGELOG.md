@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Rel
 
 ### Added
 
+- Web site: a square site icon on every page (`favicon.svg`, `favicon.ico`, PNG sizes and an Apple touch icon).
 - `scripts/bootbridge-check/`: a check for Linux. Two minutes after each start, it reads the firmware boot
   entries. It tells you if the NAS started from the backup stick, if the sticks are no longer first in the boot
   order, or if an entry that must stay disabled (the QTS entry of the boot module) is active. It writes to the
