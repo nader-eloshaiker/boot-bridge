@@ -44,4 +44,6 @@ each script belongs to.
 - **Since 2026-12-17, stick A is on the boot module header** (`DOM1`), with a cable. The boot module is removed,
   so QTS cannot start. A start from power-off takes 42 s of firmware time, against about 110 s with the old boot
   module (test 8).
-- Open items: step 4 part 4 (start with the main M.2 removed) and step 6 (clean up).
+- **Since 2026-12-26, stick A is the only boot stick.** Stick B is removed. A spare image of stick A can be
+  written to a new stick if stick A fails (step 10).
+- All steps of the plan are done. Step 4 part 4 (start with the main M.2 removed) is cancelled.

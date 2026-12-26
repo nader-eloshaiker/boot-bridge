@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Rel
 
 ### Added
 
+- TS-877 case study: step 10 of the plan. Stick A is the only boot stick; a spare image of it (MBR and ESP,
+  with the same disk ID) replaces stick B. Step 4 part 4 of the plan is cancelled.
 - Web site: a square site icon on every page (`favicon.svg`, `favicon.ico`, PNG sizes and an Apple touch icon).
 - `scripts/bootbridge-check/`: a check for Linux. Two minutes after each start, it reads the firmware boot
   entries. It tells you if the NAS started from the backup stick, if the sticks are no longer first in the boot

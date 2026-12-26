@@ -4,8 +4,8 @@
 > are placeholders (for example `<ROOT_UUID>`). Do not copy the commands as they are. There is no warranty. For
 > your own NAS, use the [install guide](../install.md).
 
-Status: **approved by the owner on 2026-12-10; steps 0–3 done; step 4 parts 1–3 done, part 4 (M.2 out) open;
-step 5 done (CSM still on); step 6 open; step 7 done; step 8 done.** From 2026-12-11 to 2026-12-12, gears booted
+Status: **approved by the owner on 2026-12-10; steps 0–3 done; step 4 parts 1–3 done, part 4 (M.2 out) cancelled;
+step 5 done (CSM still on); steps 6–10 done.** From 2026-12-11 to 2026-12-12, gears booted
 from rEFInd on its boot module. Since the evening of 2026-12-11, that was the generic Boot Bridge image (step 7).
 **Since 2026-12-12, gears starts from two USB sticks with Boot Bridge, and the boot module holds QTS again (step
 8).** The reason: a start from power-off was about 60 seconds slower from the boot module (test 7 of the test
@@ -308,7 +308,8 @@ menu, and GRUB started its normal entry. Results on the standby:
 
 The watch timer (2 minutes after boot) wrote the "started" mark. Back on main (rEFInd default),
 `omv-standbysystemdisk watch` paused the copies (reason "started"), as designed. Then came Resume and a copy from
-the shell: exit 0, check "The standby looks startable". The owner asked to put off part 4 until later.
+the shell: exit 0, check "The standby looks startable". The owner asked to put off part 4 until later. On 2026-12-18 the owner cancelled part 4: to reach main's M.2,
+too many other parts must come out first.
 
 ### 5. Write the boot module — the owner's explicit OK
 
@@ -364,13 +365,17 @@ entries: a UEFI entry for stick B's ESP (old split-layout GRUB) and two Kingston
 come back at each boot while the sticks are in and CSM is on. Two actions remove them: wipe stick B (step 6) and
 turn CSM off. Step 4.4 tests the standby boot from the module.
 
-### 6. Clean up
+### 6. Clean up (done 2026-12-11, `scripts/migrate/step6-cleanup.sh`)
 
-- Stick B: wipe it and keep it as a spare.
+- Stick B: wipe it and keep it as a spare. (In step 8 it became the backup stick again. In step 10 it was
+  removed from the NAS.)
 - The SanDisk: wipe it (`DOMTEST` only; it holds no module image). It is no longer needed.
 - On gears: delete `/domtest`. Remove `efi-shell-x64` (one apt run). Keep `/root/dom-boot-test-2026-12-09/`
   (drivers, scripts, logs) until the end state has run for a month.
 - Update `docs/qnap-ts-877/current-boot-usb-stick.md` and the standby plugin's notes.
+
+**Result:** stick B and the SanDisk were backed up and wiped, `/domtest` was deleted, and `efi-shell-x64` was
+removed.
 
 ### 7. The generic Boot Bridge image (done 2026-12-11, evening) — the owner's explicit OK
 
@@ -482,11 +487,36 @@ firmware #3 ─► EFI Shell
 boot module: removed, with QTS on it
 ```
 
+### 10. Stick A as the only boot stick (2026-12-26) — the owner's request
+
+The owner removed stick B for good, to use it for something else. An image of stick A replaces it as the
+spare. No restart was needed. The standby session got a notice before the change.
+
+1. Back up the boot entries and the `bootbridge-check` settings.
+2. Clear `BOOTBRIDGE_BACKUP` in `/etc/default/bootbridge-check`.
+3. Delete the boot entry of stick B (`efibootmgr -b <n> -B`).
+4. Make an image of the start of stick A (the MBR and the ESP, 513 MiB). Make a second copy without partition 2
+   in its partition table. This copy fits on any stick of 1 GB or more. It keeps stick A's disk ID, so the boot
+   entry of stick A also starts a stick made from it. Both images are on the data pool.
+5. Unplug stick B.
+6. Run `bootbridge-check`. Result: **OK.** Boot order: stick A, the EFI Shell, then the legacy entries.
+
+The boot now works like this:
+
+```
+firmware #1 ─► stick A on DOM1 (USB 2.0): rEFInd ─► the same as in step 8
+firmware #2 ─► EFI Shell
+spare:        an image of stick A, to write on a new stick if stick A fails
+```
+
+If stick A fails, write the image to a new stick, and put it on `DOM1`. Never connect a stick made from the
+image while stick A is in the NAS: both have the same disk ID.
+
 ## Rules for later
 
 - Never mount the boot module or the sticks in OMV, and keep them out of `fstab`.
-- **To change Boot Bridge (since step 8):** change stick A first, and boot from it. Then copy the changed files
-  to stick B, compare them, and boot from stick B one time. Keep both sticks the same.
+- **To change Boot Bridge (since step 10):** change stick A, and boot from it. Then make a new image of stick A
+  (as in step 10), so that the spare image stays the same as the stick.
 - **After each USB change** (a stick or USB disk added, removed or written), check the boot order in the BIOS
   or with `bootbridge-check`. The firmware changes the order by itself after a USB change.
 - To put rEFInd on the module again (as in steps 5 and 7), not needed since step 8:
